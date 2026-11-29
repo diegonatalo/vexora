@@ -75,8 +75,8 @@ export const PrivacyPage = () => (
               <p>
                 A <strong>Vercel</strong>, a hospedagem do site, que registra dados técnicos de acesso (como IP e
                 navegador) para entregar as páginas e roda o servidor que lê e grava o currículo, e o{" "}
-                <strong>Neon</strong>, onde fica o banco de dados, em <strong>São Paulo</strong>. Os dois recebem os
-                dados para o Vexora funcionar. Mas a Vercel e o Neon são empresas estrangeiras e{" "}
+                <strong>Neon</strong>, onde fica o banco de dados. Os dois recebem os dados para o Vexora funcionar. O
+                banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são empresas estrangeiras e{" "}
                 <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte, manutenção e registros
                 técnicos (transferência internacional, LGPD, art. 33).
               </p>
