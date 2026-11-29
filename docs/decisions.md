@@ -154,7 +154,8 @@ Registro curto das decisões que não estavam no prompt original.
 - **Cor só com significado:** `ok` (verde) na verificação ATS e nas seções concluídas, `warn-*` (âmbar) no que corrigir, `danger` (vermelho) só em excluir a conta. O PDF continua branco nos dois temas, porque é o arquivo real.
 - **Borda dos campos:** `field` é mais escura que os fios (`line`) para o contorno dos campos ter contraste de 3:1, que o canvas não tinha.
 - **Geist e Geist Mono** (`next/font/google`) no lugar de Inter e Space Grotesk. Mono em rótulos, contadores e porcentagens.
-- **Marca:** o V virou um "ok", com o traço da direita mais alto, e o nome vai em minúsculas (`vexora`). O `app/icon.svg` acompanha; `apple-icon.png` e as imagens de compartilhamento continuam as antigas até serem refeitas.
+- **Marca:** o V virou um "ok", com o traço da direita mais alto, e o nome vai em minúsculas (`vexora`). `app/icon.svg`, `favicon.ico`, `apple-icon.png` e as imagens de compartilhamento usam a marca nova.
+- **Imagens geradas pelo app:** `e2e/screenshots.spec.ts` tira os prints da landing e do README do editor de verdade e monta as imagens de compartilhamento e os ícones sobre a própria landing (troca o corpo da página), para usar a Geist e os tokens do app sem baixar nada de fora.
 - **Landing sem a foto:** o topo mostra a folha do currículo de exemplo com a verificação ATS por cima. O cabeçalho ganhou links da página, "Entrar" (vai para `/app`, que leva quem não tem sessão para `/entrar`) e "Criar conta".
 - **Editor:** "Sua conta" saiu de baixo do formulário e foi para a coluna da esquerda, sob as seções. No celular as seções viram uma faixa de botões que rola de lado.
 - **Privacidade e termos:** `components/legal-page.tsx` e `components/site-footer.tsx` seguem iguais ao modelo do standard-kit (o check exige). O visual novo entra pela barra do topo (marca e "Abrir o editor") e pelas abas Privacidade/Termos, passadas como `header`.
