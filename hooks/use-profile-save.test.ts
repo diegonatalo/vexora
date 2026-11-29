@@ -1,0 +1,120 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/data/actions", () => ({ saveProfile: vi.fn() }));
+
+import { useProfileSave } from "@/hooks/use-profile-save";
+import type { SaveResult } from "@/lib/profile-input";
+import type { Profile } from "@/lib/schema";
+
+const profile = (fullName: string) => ({ id: "p1", fullName }) as Profile;
+
+let save: ReturnType<typeof vi.fn<(owner: string, p: Profile, version: number) => Promise<SaveResult>>>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  save = vi.fn(async (_owner, _p, version) => ({ status: "saved" as const, version: version + 1 }));
+});
+afterEach(() => vi.useRealTimers());
+
+const setup = () => renderHook(() => useProfileSave("ana", 3, save));
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+describe("useProfileSave", () => {
+  it("salva só depois de uma pausa e só a última versão, com a versão da tela", async () => {
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    act(() => result.current.update(profile("An")));
+    expect(result.current.state).toBe("saving");
+    expect(save).not.toHaveBeenCalled();
+
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("ana", profile("An"), 3);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("o salvamento seguinte usa a versão que o anterior devolveu", async () => {
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("B"), 4);
+  });
+
+  it("não salva dois ao mesmo tempo: o que chega durante um salvamento vai depois", async () => {
+    let finish: (r: SaveResult) => void = () => {};
+    save.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({ status: "saved", version: 4 }));
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("B"), 4);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("em conflito, avisa e para de salvar", async () => {
+    save.mockResolvedValueOnce({ status: "conflict" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("conflict");
+
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe("conflict");
+  });
+
+  it("se falhar, mostra o erro e tenta de novo na próxima edição", async () => {
+    save.mockRejectedValueOnce(new Error("offline"));
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("error");
+
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("AB"), 3);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("pergunta antes de fechar a aba só enquanto há algo não salvo", async () => {
+    const { result } = setup();
+    const close = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(close()).toBe(false);
+    act(() => result.current.update(profile("A")));
+    expect(close()).toBe(true);
+    await wait(600);
+    expect(close()).toBe(false);
+  });
+});
+
+describe("useProfileSave: recarregar depois do conflito", () => {
+  it("descarta o pendente para o navegador não perguntar e recarrega", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    save.mockResolvedValueOnce({ status: "conflict" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+
+    act(() => result.current.reload());
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

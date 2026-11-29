@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
-import { EditorScreen } from "@/components/editor-screen";
+import { Suspense } from "react";
+import { AppLoading } from "@/components/app-loading";
+import { SignedInEditor } from "@/components/signed-in-editor";
 
-export const metadata: Metadata = { alternates: { canonical: "/app" } };
+// depende da sessão (veja app/app/layout.tsx)
+export const instant = false;
 
 export default function Page() {
-  return <EditorScreen />;
+  return (
+    <Suspense fallback={<AppLoading />}>
+      <SignedInEditor />
+    </Suspense>
+  );
 }

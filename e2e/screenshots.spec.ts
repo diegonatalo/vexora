@@ -1,13 +1,15 @@
-import { expect, test } from "@playwright/test";
-import { createEmptyProfile, type Backup } from "@/lib/schema";
-import { openEditor, saved } from "./fixtures";
+import { existsSync } from "node:fs";
+import { Client } from "pg";
+import { createEmptyProfile, type Profile } from "@/lib/schema";
+import { test } from "@playwright/test";
+import { expect, openEditor, saved, signUpByApi } from "./fixtures";
 
 // Gera os prints da landing em public/landing/. Fica fora da suíte normal:
 // rode com `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts`.
 test.skip(!process.env.SCREENSHOTS, "só com SCREENSHOTS=1");
 
 /** Perfil de exemplo (pessoa fictícia) para os prints. */
-const sampleBackup = (): Backup => {
+const sampleProfile = (): Profile => {
   const profile = createEmptyProfile();
   profile.fullName = "Marina Duarte";
   profile.desiredJobTitle = "Analista de Dados";
@@ -70,19 +72,41 @@ const sampleBackup = (): Backup => {
     { language: "Português", level: "nativo", visible: true },
     { language: "Inglês", level: "avançado", visible: true },
   ];
-  return { format: 1, exportedAt: new Date().toISOString(), profile };
+  return profile;
+};
+
+/**
+ * Grava o perfil de exemplo direto no banco do E2E (o mesmo do servidor de teste,
+ * que a trava de lib/dev-database.ts já conferiu no playwright.config.ts).
+ */
+const seedProfile = async (email: string) => {
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ id: string }>(
+      'select p.id from profiles p join "user" u on u.id = p.user_id where u.email = $1',
+      [email],
+    );
+    const profile = { ...sampleProfile(), id: rows[0].id };
+    await client.query(
+      'update profiles set data = $1, version = version + 1 where id = $2',
+      [JSON.stringify(profile), profile.id],
+    );
+  } finally {
+    await client.end();
+  }
 };
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`print do editor (${scheme})`, async ({ page }) => {
+  test(`print do editor (${scheme})`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: scheme });
+    const email = await signUpByApi(page.request, baseURL!);
+    // abrir o editor cria o perfil vazio da conta; depois ele recebe o exemplo
     await openEditor(page);
-    await page.getByLabel("Arquivo de perfil JSON").setInputFiles({
-      name: "exemplo.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(sampleBackup())),
-    });
+    await seedProfile(email);
+    await page.reload();
     await expect(page.getByLabel("Nome completo")).toHaveValue("Marina Duarte");
     await saved(page);
     // Dá tempo de a prévia do PDF renderizar.

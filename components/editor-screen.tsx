@@ -1,45 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { ProfileBackup } from "@/components/editor/profile-backup";
+import { AccountCard } from "@/components/account-card";
 import { EditorShell } from "@/components/editor/editor-shell";
-import { useData } from "@/hooks/use-data";
+import { useProfileSave } from "@/hooks/use-profile-save";
+import type { SavedProfile } from "@/lib/profile-input";
+import type { Account } from "@/types/account";
 
-/** O editor do currículo: carrega do navegador e salva enquanto a pessoa edita. */
-export const EditorScreen = () => {
-  const { data, state, update } = useData();
-  // Muda a cada importação para remontar o formulário com os dados novos.
-  const [generation, setGeneration] = useState(0);
-  // Fora do EditorShell para sobreviver à remontagem da importação.
-  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+type Props = { account: Account; initial: SavedProfile };
 
-  if (!data) {
-    return (
-      <p className="p-6" role="status" aria-busy="true">
-        {state === "error"
-          ? "Não foi possível abrir o armazenamento deste navegador."
-          : "Carregando…"}
-      </p>
-    );
-  }
-
+/** O editor do currículo: abre com o perfil da conta e salva enquanto a pessoa edita. */
+export const EditorScreen = ({ account, initial }: Props) => {
+  const { state, update, reload } = useProfileSave(account.id, initial.version);
   return (
     <EditorShell
-      key={generation}
-      initialData={data}
+      initialData={{ profile: initial.profile }}
       state={state}
-      onChange={update}
-      backup={
-        <ProfileBackup
-          data={data}
-          message={backupMessage}
-          onMessage={setBackupMessage}
-          onImport={(imported) => {
-            update(imported);
-            setGeneration((g) => g + 1);
-          }}
-        />
-      }
+      onChange={({ profile }) => update(profile)}
+      onReload={reload}
+      footer={<AccountCard account={account} />}
     />
   );
 };

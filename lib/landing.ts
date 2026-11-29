@@ -7,7 +7,7 @@ export const HERO = {
   title: "Seu currículo passa pelo robô e chega no recrutador.",
   subtitle:
     "Muito currículo bom é descartado antes de alguém ler: os sistemas de triagem (ATS) não entendem colunas, ícones e tabelas. O Vexora monta um PDF de uma página que esses sistemas leem do jeito certo.",
-  note: "Grátis e sem cadastro. Seus dados ficam só no seu navegador.",
+  note: "Grátis. Crie uma conta e edite o currículo de qualquer aparelho.",
 };
 
 export type Step = { title: string; text: string };
@@ -23,7 +23,7 @@ export const STEPS: Step[] = [
   },
   {
     title: "Baixe o PDF",
-    text: "Com a verificação ATS em dia, é só baixar. O arquivo é gerado no seu navegador, sem passar por servidor nenhum.",
+    text: "Com a verificação ATS em dia, é só baixar. O arquivo é gerado na hora, no seu navegador.",
   },
 ];
 
@@ -51,9 +51,9 @@ export const FEATURES: Feature[] = [
     text: "Arraste experiências, formações e cursos para mudar a ordem, e tire um item do CV sem apagá-lo, para adaptar o currículo a cada vaga.",
   },
   {
-    icon: "upload",
-    title: "Backup em arquivo",
-    text: "Exporte o perfil em JSON para guardar ou continuar em outro computador, e importe quando quiser.",
+    icon: "user",
+    title: "Salvo na sua conta",
+    text: "O perfil é salvo enquanto você digita e abre em qualquer computador ou celular em que você entrar.",
   },
   {
     icon: "moon",
@@ -76,17 +76,16 @@ export type Faq = { question: string; answer: string };
 export const FAQ: Faq[] = [
   {
     question: "É grátis mesmo?",
-    answer: "É. Não tem plano pago, cadastro nem limite de downloads.",
+    answer: "É. Você só cria uma conta com e-mail e senha. Não tem plano pago nem limite de downloads.",
   },
   {
     question: "Onde ficam os meus dados?",
     answer:
-      "Só no seu navegador (IndexedDB). O PDF também é gerado nele. Nada do que você preenche vai para um servidor.",
+      "Na sua conta, num banco de dados em São Paulo. Cada conta vê só o próprio currículo, e excluir a conta apaga tudo.",
   },
   {
     question: "Como levo o currículo para outro computador?",
-    answer:
-      "Use o backup: exporte o perfil em JSON num computador e importe no outro. Limpar os dados do navegador apaga o perfil, então guarde um backup.",
+    answer: "É só entrar com a mesma conta: o currículo abre do jeito que você deixou.",
   },
   {
     question: "O que é ATS?",

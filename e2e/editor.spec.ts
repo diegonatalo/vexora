@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
-import { openEditor, saved } from "./fixtures";
+import { expect, openEditor, saved, test } from "./fixtures";
 
-test("salva o perfil no navegador e mantém depois de recarregar", async ({ page }) => {
+test("salva o perfil na conta e mantém depois de recarregar", async ({ page }) => {
   await openEditor(page);
   await page.getByLabel("Nome completo").fill("Maria Souza");
   await page.getByLabel("Cargo desejado").fill("Desenvolvedora Front-end");

@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-11-20";
+const UPDATED_AT = "2026-11-29";
 
 const linkClass = "text-accent-deep font-semibold underline underline-offset-2";
 
@@ -28,7 +28,7 @@ export const PrivacyPage = () => (
     <LegalPage
       header={<Header />}
       title="Privacidade"
-      summary="O Vexora guarda o seu perfil só no seu navegador. Nada do que você preenche vai para um servidor."
+      summary="O Vexora guarda a sua conta e o seu currículo num banco de dados, para você editar de qualquer aparelho. Aqui está o que fica guardado, quem recebe e como apagar."
       updatedAt={UPDATED_AT}
       sections={[
         {
@@ -37,13 +37,32 @@ export const PrivacyPage = () => (
           content: (
             <>
               <p>
-                Tudo o que você preenche no editor: nome, cargo desejado, cidade, telefone, e-mail, links (LinkedIn,
-                GitHub, portfólio), resumo, experiências, formação, cursos, idiomas e habilidades. Também guardamos a
-                sua escolha de tema claro ou escuro.
+                Da sua conta: <strong>nome e e-mail</strong>, e a senha, guardada só como hash (não dá para ler a senha
+                a partir dele). Para manter você conectado, também o endereço IP e o navegador de cada sessão. Para
+                limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta.
               </p>
               <p>
-                Esses dados ficam no armazenamento deste navegador (IndexedDB), neste aparelho. O PDF também é gerado
-                aqui. Nós não temos acesso a nada disso.
+                Do currículo: tudo o que você preenche no editor, como nome, cargo desejado, cidade, telefone, e-mail,
+                links (LinkedIn, GitHub, portfólio), resumo, experiências, formação, cursos, idiomas e habilidades.
+              </p>
+              <p>
+                Esses dados ficam num banco de dados Postgres, ligados à sua conta, e só são usados para o Vexora
+                funcionar. O PDF é gerado no seu navegador. No navegador ficam apenas o cookie de sessão e a escolha de
+                tema claro ou escuro.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "quem-consegue-ler",
+          title: "Quem consegue ler",
+          content: (
+            <>
+              <p>No editor, cada conta vê só o próprio currículo.</p>
+              <p>
+                Fora do editor, <strong>quem mantém o Vexora</strong> (Diego Natalo) administra o banco e a hospedagem
+                e tecnicamente consegue ler o que você preenche. Os dados <strong>não têm criptografia de ponta a
+                ponta</strong>.
               </p>
             </>
           ),
@@ -52,19 +71,31 @@ export const PrivacyPage = () => (
           id: "terceiros",
           title: "Quem mais recebe dados",
           content: (
-            <p>
-              Só a <strong>Vercel</strong>, a hospedagem do site, que registra dados técnicos de acesso (como IP e
-              navegador) para entregar as páginas. Não usamos cookies, estatísticas de visita nem propaganda.
-            </p>
+            <>
+              <p>
+                A <strong>Vercel</strong>, a hospedagem do site, que registra dados técnicos de acesso (como IP e
+                navegador) para entregar as páginas e roda o servidor que lê e grava o currículo, e o{" "}
+                <strong>Neon</strong>, onde fica o banco de dados, em <strong>São Paulo</strong>. Os dois recebem os
+                dados para o Vexora funcionar. Mas a Vercel e o Neon são empresas estrangeiras e{" "}
+                <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte, manutenção e registros
+                técnicos (transferência internacional, LGPD, art. 33).
+              </p>
+              <p>
+                O único cookie é o de sessão, necessário para manter você conectado. Não usamos estatísticas de
+                visita, propaganda nem cookies de rastreamento, e não vendemos nem compartilhamos dados com mais
+                ninguém.
+              </p>
+            </>
           ),
         },
         {
-          id: "backup",
-          title: "Backup",
+          id: "copia-dos-dados",
+          title: "Cópia dos seus dados",
           content: (
             <p>
-              O botão &quot;Exportar (JSON)&quot; baixa um arquivo com todo o seu perfil. Depois de baixado, ele fica sob
-              o seu cuidado: guarde em lugar seguro e não compartilhe.
+              O botão &quot;Baixar PDF&quot; gera o currículo a qualquer momento. Se quiser uma cópia de tudo o que está
+              na sua conta, peça pelo contato abaixo, com o e-mail da conta. Enviamos os dados num arquivo para esse
+              mesmo e-mail.
             </p>
           ),
         },
@@ -73,8 +104,9 @@ export const PrivacyPage = () => (
           title: "Como apagar",
           content: (
             <p>
-              Limpe os dados deste site nas configurações do navegador. O perfil é apagado de vez e só volta se você
-              tiver um backup.
+              No editor, &quot;Excluir conta&quot; (com a sua senha) apaga a conta e o currículo na hora, sem volta.
+              Cópias podem continuar por um tempo no histórico de recuperação do Neon e em cópias de segurança feitas
+              para manutenção. O contador de tentativas por IP não é apagado com a conta.
             </p>
           ),
         },
@@ -98,7 +130,7 @@ export const TermsPage = () => (
     <LegalPage
       header={<Header />}
       title="Termos de uso"
-      summary="As regras para usar o Vexora. Ao usar o editor, você concorda com elas."
+      summary="As regras para usar o Vexora. Ao criar uma conta, você concorda com elas."
       updatedAt={UPDATED_AT}
       sections={[
         {
@@ -126,12 +158,22 @@ export const TermsPage = () => (
           ),
         },
         {
+          id: "sua-conta",
+          title: "Sua conta",
+          content: (
+            <p>
+              Para usar o editor é preciso criar uma conta com e-mail e senha. A senha é sua: não compartilhe, e use uma
+              que você não usa em outros sites. Você pode excluir a conta quando quiser, pelo próprio editor.
+            </p>
+          ),
+        },
+        {
           id: "seus-dados",
           title: "Seus dados",
           content: (
             <p>
-              O perfil fica só no seu navegador, e fazer backup é responsabilidade sua: limpar o navegador, trocar de
-              aparelho ou usar uma aba anônima pode apagar tudo. Detalhes em{" "}
+              O que você preenche é seu e só é usado para o Vexora funcionar. Preencha só informações verdadeiras sobre
+              você. Detalhes em{" "}
               <Link href="/privacidade" className={linkClass}>
                 Privacidade
               </Link>

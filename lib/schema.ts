@@ -16,6 +16,8 @@ import { z } from "zod";
 export const LIMITS = {
   bulletsPerExperience: 3,
   charactersPerBullet: 110,
+  /** Maior perfil aceito pelo servidor (JSON), bem acima de um CV real. */
+  profileBytes: 200_000,
 } as const;
 
 /** `undefined` conta como exibido (dados salvos antes deste campo existir). */
@@ -135,27 +137,14 @@ export const profileSchema = z.object({
   languages: z.array(languageSchema),
 });
 
-/** Identifica o backup: um JSON de outro app nunca é lido como currículo. */
-export const BACKUP_APP = "vexora";
-
-/**
- * Arquivo de exportação/importação. `format` permite migrar no futuro. `app` é opcional só
- * para aceitar os backups de antes dele, que o resto do schema já identifica.
- */
-export const backupSchema = z.object({
-  app: z.literal(BACKUP_APP).optional(),
-  format: z.literal(1),
-  exportedAt: z.string(),
-  profile: profileSchema,
-});
-
 export type Profile = z.infer<typeof profileSchema>;
+/** O que o editor edita e salva. */
+export type AppData = { profile: Profile };
 export type Experience = z.infer<typeof experienceSchema>;
 export type Education = z.infer<typeof educationSchema>;
 export type Certification = z.infer<typeof certificationSchema>;
 export type Language = z.infer<typeof languageSchema>;
 export type SkillGroup = z.infer<typeof skillGroupSchema>;
-export type Backup = z.infer<typeof backupSchema>;
 
 export function newId(): string {
   return crypto.randomUUID();

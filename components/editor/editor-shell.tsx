@@ -2,7 +2,7 @@
 
 import { BrandLink } from "@/components/landing/brand-link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtsCard } from "@/components/editor/ats-card";
@@ -27,11 +27,10 @@ import { runChecks } from "@/lib/ats/checks";
 import { suggestTrim } from "@/lib/ats/trim";
 import { fileName } from "@/lib/pdf/generate";
 import { preparePdf } from "@/lib/pdf/prepare";
-import { profileSchema, type Profile } from "@/lib/schema";
+import { profileSchema, type AppData, type Profile } from "@/lib/schema";
 import { onlyVisible } from "@/lib/visibility";
 import { SECTIONS, sectionStatuses, type SectionId } from "@/lib/sections";
-import type { AppData } from "@/lib/storage";
-import type { SaveState } from "@/hooks/use-data";
+import type { SaveState } from "@/hooks/use-profile-save";
 
 // pdfjs e react-pdf só no navegador, e fora do bundle inicial.
 const PdfPreview = dynamic(() => import("@/components/preview/pdf-preview").then((m) => m.PdfPreview), {
@@ -43,11 +42,12 @@ const PdfPreview = dynamic(() => import("@/components/preview/pdf-preview").then
   ),
 });
 
-const STATE_TEXT: Record<SaveState, string> = {
+const STATE_TEXT: Record<SaveState | "loading", string> = {
   loading: "Carregando…",
   saving: "Salvando…",
-  saved: "Salvo neste navegador",
+  saved: "Salvo na sua conta",
   error: "Não foi possível salvar",
+  conflict: "Não salvo",
 };
 
 const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
@@ -60,19 +60,24 @@ const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
   links: LinksSection,
 };
 
+const noSubscribe = () => () => {};
+
 type Props = {
   initialData: AppData;
   state: SaveState;
   onChange: (data: AppData) => void;
-  /** Slot do rodapé da coluna 1 (exportar/importar). */
-  backup?: React.ReactNode;
+  /** Depois de um conflito, recarrega o currículo salvo. */
+  onReload?: () => void;
+  /** Abaixo do formulário (a conta, com sair e excluir). */
+  footer?: React.ReactNode;
 };
 
 export const EditorShell = ({
   initialData,
   state,
   onChange,
-  backup,
+  onReload = () => window.location.reload(),
+  footer,
 }: Props) => {
   const form = useForm<Profile>({
     resolver: zodResolver(profileSchema),
@@ -83,6 +88,9 @@ export const EditorShell = ({
   // Em telas estreitas só um painel aparece por vez (editar ou pré-visualizar).
   const [panel, setPanel] = useState<"edit" | "preview">("edit");
   const firstRender = useRef(true);
+  // Antes de hidratar, o que se digita não chega ao formulário: o topo diz "Carregando…".
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const shownState = hydrated ? state : "loading";
 
   // Todo rascunho é salvo, mesmo com campos inválidos (ver sanitizar.ts).
   useEffect(() => {
@@ -171,15 +179,16 @@ export const EditorShell = ({
           <div className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
             <p
               role="status"
+              data-saving={shownState === "saving" || shownState === "loading" ? true : undefined}
               className="border-line bg-surface text-muted flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm"
             >
-              {state === "saved" && (
+              {shownState === "saved" && (
                 <Icon name="check" size={16} className="text-accent" />
               )}
-              {state === "error" && (
+              {(state === "error" || state === "conflict") && (
                 <Icon name="alert" size={16} className="text-warn-icon" />
               )}
-              <span className="max-sm:sr-only">{STATE_TEXT[state]}</span>
+              <span className="max-sm:sr-only">{STATE_TEXT[shownState]}</span>
             </p>
             <ThemeToggle />
             <button
@@ -199,6 +208,29 @@ export const EditorShell = ({
               {downloading ? "Gerando…" : "Baixar PDF"}
             </button>
           </div>
+          {state === "conflict" && (
+            <div
+              role="alert"
+              className="text-warn-ink bg-warn-bg flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl px-3 py-2 text-sm"
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+                O currículo foi salvo em outra aba ou aparelho. Recarregue para continuar de onde ele parou.
+              </span>
+              <button type="button" className={BUTTON.secondary} onClick={onReload}>
+                Recarregar
+              </button>
+            </div>
+          )}
+          {state === "error" && (
+            <p
+              role="alert"
+              className="text-warn-ink bg-warn-bg flex basis-full items-center justify-end gap-1.5 rounded-xl px-3 py-2 text-sm"
+            >
+              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+              Não foi possível salvar. Verifique sua conexão: a próxima edição tenta de novo.
+            </p>
+          )}
           {pdfError && (
             <p
               role="alert"
@@ -261,7 +293,7 @@ export const EditorShell = ({
               )}
             </div>
           </form>
-          <div className="mt-8">{backup}</div>
+          <div className="mt-8">{footer}</div>
         </main>
 
         <aside
