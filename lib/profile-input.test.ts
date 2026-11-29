@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseProfileInput, parseVersion } from "@/lib/profile-input";
-import { LIMITS, createEmptyProfile } from "@/lib/schema";
+import { LIMITS, createEmptyExperience, createEmptyProfile } from "@/lib/schema";
 
 describe("parseProfileInput", () => {
   it("aceita um perfil válido como está", () => {
@@ -11,6 +11,29 @@ describe("parseProfileInput", () => {
   it("esvazia um campo pela metade em vez de recusar o rascunho", () => {
     const profile = { ...createEmptyProfile(), fullName: "Ana", email: "ana@" };
     expect(parseProfileInput(profile)).toMatchObject({ fullName: "Ana", email: "" });
+  });
+
+  it("salva o rascunho com o fim vazio quando o fim vem antes do início", () => {
+    const experience = { ...createEmptyExperience(), start: "05/2023", end: "01/2020" };
+    const education = {
+      id: "edu-1",
+      course: "",
+      institution: "",
+      start: "03/2021",
+      end: "12/2019",
+      current: false,
+      visible: true,
+    };
+    const profile = {
+      ...createEmptyProfile(),
+      fullName: "Ana",
+      experiences: [experience],
+      educations: [education],
+    };
+    const parsed = parseProfileInput(profile);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.experiences[0]).toMatchObject({ start: "05/2023", end: "" });
+    expect(parsed!.educations[0]).toMatchObject({ start: "03/2021", end: "" });
   });
 
   it("recusa o que não é perfil", () => {

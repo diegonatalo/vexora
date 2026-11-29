@@ -48,7 +48,7 @@ function validatePeriod(
   if (!v.current && v.start && v.end && monthsOf(v.start) > monthsOf(v.end)) {
     ctx.addIssue({
       code: "custom",
-      path: ["fim"],
+      path: ["end"],
       message: "A data de fim não pode ser anterior à de início.",
     });
   }
