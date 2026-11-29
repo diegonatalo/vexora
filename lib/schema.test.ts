@@ -72,7 +72,7 @@ describe("experienciaSchema", () => {
       end: "05/2023",
     });
     expect(r.success).toBe(false);
-    expect(r.error!.issues[0].path).toEqual(["fim"]);
+    expect(r.error!.issues[0].path).toEqual(["end"]);
     expect(
       experienceSchema.safeParse({
         ...base(),
