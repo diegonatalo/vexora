@@ -1,17 +1,23 @@
-import { expect, test } from "@playwright/test";
-import { openEditor } from "./fixtures";
+import { test as anonymous, type Page } from "@playwright/test";
+import { expect, openEditor, test } from "./fixtures";
 
-test("a página inicial apresenta o Vexora e leva ao editor", async ({ page }) => {
+const collectErrors = (page: Page) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+};
+
+anonymous("a página inicial apresenta o Vexora e leva a entrar", async ({ page }) => {
+  const errors = collectErrors(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/passa pelo robô/);
   await page.getByRole("link", { name: "Criar meu currículo" }).first().click();
-  await expect(page).toHaveURL("/app");
-  await expect(page.getByLabel("Nome completo")).toBeVisible();
-  // A marca no editor volta para a página inicial.
+  await expect(page).toHaveURL("/entrar");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  // A marca volta para a página inicial.
   await page.getByRole("link", { name: "Vexora, página inicial" }).click();
   await expect(page).toHaveURL("/");
   expect(errors).toEqual([]);
@@ -29,11 +35,8 @@ for (const { path, heading } of [
   { path: "/privacidade", heading: "Privacidade" },
   { path: "/termos", heading: "Termos de uso" },
 ]) {
-  test(`abre ${path} pelo rodapé sem erros no console`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
-    });
+  anonymous(`abre ${path} pelo rodapé sem erros no console`, async ({ page }) => {
+    const errors = collectErrors(page);
     await page.goto("/");
     await page.getByRole("contentinfo").getByRole("link", { name: heading }).click();
     await expect(page).toHaveURL(path);
@@ -42,13 +45,22 @@ for (const { path, heading } of [
   });
 }
 
-test("abre o editor sem erros no console", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+for (const { path, heading, other } of [
+  { path: "/entrar", heading: "Entrar", other: "/cadastro" },
+  { path: "/cadastro", heading: "Criar conta", other: "/entrar" },
+]) {
+  anonymous(`abre ${path} sem erros no console e leva à outra tela`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: heading === "Entrar" ? "Criar conta" : "Entrar" }).click();
+    await expect(page).toHaveURL(other);
+    expect(errors).toEqual([]);
   });
-  page.on("pageerror", (error) => errors.push(error.message));
+}
 
+test("abre o editor sem erros no console", async ({ page }) => {
+  const errors = collectErrors(page);
   await openEditor(page);
   await page.getByLabel("Nome completo").fill("Teste");
   // Dá tempo de a prévia do PDF renderizar, que é onde erros costumam aparecer.
@@ -56,7 +68,8 @@ test("abre o editor sem erros no console", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("endereço desconhecido mostra a página 404", async ({ page }) => {
+// sem conferir o console: o Chromium registra a própria resposta 404 como erro
+anonymous("endereço desconhecido mostra a página 404", async ({ page }) => {
   const response = await page.goto("/nao-existe");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();

@@ -1,0 +1,30 @@
+import { LIMITS, profileSchema, type Profile } from "@/lib/schema";
+import { sanitize } from "@/lib/sanitize";
+
+/** O perfil salvo e a versão dele, que a tela manda de volta ao salvar. */
+export type SavedProfile = { profile: Profile; version: number };
+
+/** Resposta de um salvamento: a versão nova, ou conflito com um salvamento mais novo. */
+export type SaveResult = { status: "saved"; version: number } | { status: "conflict" };
+
+/**
+ * O perfil que chegou do navegador, pronto para gravar, ou `null` se não serve.
+ * Rascunhos são salvos enquanto a pessoa digita, então um campo pela metade
+ * (data, e-mail) é esvaziado em vez de recusar tudo (lib/sanitize.ts).
+ * Acima de `LIMITS.profileBytes` é recusado antes de qualquer validação.
+ */
+export function parseProfileInput(input: unknown): Profile | null {
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(input);
+  } catch {
+    return null;
+  }
+  if (json === undefined || new TextEncoder().encode(json).length > LIMITS.profileBytes) return null;
+  return sanitize(profileSchema, input);
+}
+
+/** Versão de salvamento válida (inteiro positivo), ou `null`. */
+export function parseVersion(input: unknown): number | null {
+  return typeof input === "number" && Number.isSafeInteger(input) && input > 0 ? input : null;
+}

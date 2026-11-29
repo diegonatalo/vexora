@@ -19,6 +19,7 @@
       "pkg": "tailwindcss"
     },
     "Zod · React Hook Form",
+    "Drizzle · Neon Postgres · Better Auth",
     "@react-pdf/renderer · pdfjs-dist",
     {
       "pkg": "vitest"
@@ -27,7 +28,7 @@
   "badges_extra": [
     {
       "label": "dados",
-      "message": "só no navegador",
+      "message": "na sua conta",
       "color": "0b6b4d"
     }
   ],
@@ -69,7 +70,7 @@
   "features": [
     {
       "title": "Editor por seções",
-      "desc": "Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo a cada edição, mesmo incompleto."
+      "desc": "Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo na sua conta a cada edição, mesmo incompleto."
     },
     {
       "title": "CV de 1 página para ATS",
@@ -92,12 +93,12 @@
       "desc": "Arraste e solte experiências, formações e certificações. \"Exibir no CV\" oculta qualquer item do PDF sem apagá-lo. Habilidades são grupos com os nomes que você escolher."
     },
     {
-      "title": "Privacidade (LGPD)",
-      "desc": "Sem backend, sem login e sem IA generativa. Seus dados ficam só no IndexedDB deste navegador e nada é enviado a servidor."
+      "title": "Conta e privacidade (LGPD)",
+      "desc": "Conta com e-mail e senha. Cada conta vê só o próprio currículo, e excluir a conta (com a senha) apaga tudo. Sem cookies além do de sessão e sem IA generativa."
     },
     {
-      "title": "Backup e tema",
-      "desc": "Exporte e importe o perfil em JSON, inclusive backups antigos. Tema claro e escuro, interface em português do Brasil e Lighthouse de acessibilidade 100 no editor."
+      "title": "Em qualquer aparelho",
+      "desc": "O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Tema claro e escuro e interface em português do Brasil."
     }
   ],
   "credits": [],

@@ -186,7 +186,7 @@ export const LandingPage = () => (
           <h2 id="titulo-recursos" className="font-display text-3xl font-bold tracking-tight">
             Vexora
           </h2>
-          <p className="text-muted mt-1">Currículo de 1 página para ATS · grátis · sem cadastro</p>
+          <p className="text-muted mt-1">Currículo de 1 página para ATS · grátis</p>
           <div className="mt-8 space-y-7">
             {FEATURES.map((feature) => (
               <div key={feature.title}>
@@ -205,7 +205,7 @@ export const LandingPage = () => (
               Perguntas frequentes
             </h2>
             <p className="text-sm">
-              Seus dados não saem do seu navegador: o perfil fica guardado aqui e o PDF é gerado aqui mesmo.{" "}
+              O perfil fica na sua conta, só você vê, e excluir a conta apaga tudo.{" "}
               <Link href="/privacidade" className="text-accent-deep font-semibold underline underline-offset-2">
                 Leia a política de privacidade
               </Link>

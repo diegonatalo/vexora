@@ -133,3 +133,16 @@ Registro curto das decisões que não estavam no prompt original.
 - **Decisão:** `habilidades` virou uma lista de grupos `{ titulo, itens[], exibir? }`. A pessoa nomeia cada grupo ("Atendimento", "Técnicas", "Ferramentas"…), pode reordenar, ocultar com "Exibir no CV" e adicionar quantos quiser. Sem grupos, aparecem sugestões de nomes como atalho.
 - **PDF:** a seção chama-se "Habilidades" (antes "Habilidades técnicas") e cada linha sai como `Grupo: item, item`. Grupo sem nome mostra só os itens.
 - **Migração:** `lib/migrar.ts` converte o formato antigo (três listas) em grupos ao carregar do navegador e ao importar backups, sem perder dados. O formato do backup continua `formato: 1`.
+
+## Contas e banco de dados
+
+- **Do navegador para o servidor:** o perfil saiu do IndexedDB e foi para o Postgres (Neon), com Drizzle. O editor pede conta (Better Auth, e-mail e senha), como no fitlog. A landing, as páginas legais e as telas de entrar e criar conta continuam públicas.
+- **Sem migração dos dados locais e sem backup JSON:** a decisão foi recomeçar. Quem tinha um perfil no navegador cria a conta e preenche de novo; exportar e importar JSON saíram (a conta já leva o currículo para qualquer aparelho, e o PDF é baixado a qualquer momento). `idb-keyval` e `fake-indexeddb` foram removidos.
+- **Um documento `jsonb`:** o perfil é um documento só, editado por um formulário e salvo inteiro, então fica numa linha de `profiles` (`(user_id, id)`, `data jsonb`, `version`). Separar experiências e formações em tabelas não traria nada: o app nunca consulta esses itens separadamente.
+- **Rascunho continua sendo salvo:** o servidor valida com o mesmo `profileSchema` e o `sanitize` de antes; um campo pela metade é esvaziado em vez de recusar o salvamento. Acima de `LIMITS.profileBytes` (200 KB) é recusado.
+- **Duas abas ou dois aparelhos:** cada salvamento leva a `version` que a tela carregou, e o `update` só grava se ela ainda for a do banco. Se não for, nada é gravado e a tela avisa "salvo em outra aba ou aparelho" com um botão Recarregar. Assim uma aba antiga nunca apaga o que foi salvo em outro lugar.
+- **Salvamento em segundo plano:** debounce de 600 ms, um salvamento por vez (o próximo usa a versão que o anterior devolveu). Enquanto há algo não salvo, o navegador pergunta antes de fechar a aba (`beforeunload`). Erro de rede aparece no topo e a próxima edição tenta de novo.
+- **A conta fica no editor:** como o app tem uma tela só, "Sua conta" (sair e excluir) ocupa o lugar do antigo cartão de backup, abaixo do formulário. Excluir pede a senha num modal que prende o foco e fecha com Esc.
+- **Banco de desenvolvimento:** a branch `dev` do Neon tem o banco `vexora_dev`; a trava de `lib/dev-database.ts` recusa qualquer banco que não termine em `_dev` no `pnpm dev`, nas migrações e no E2E. O CI usa um Postgres descartável.
+- **Prints da landing:** sem o import de JSON, `e2e/screenshots.spec.ts` cria uma conta pela API e grava o perfil de exemplo direto no banco de desenvolvimento.
+

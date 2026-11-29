@@ -25,6 +25,6 @@ export const PRIVACY_EMAIL = "contato@exemplo.com.br";
 export const SOURCE_URL = "https://github.com/diegonatalo/vexora";
 
 /** Rotas públicas, usadas pelo sitemap. */
-export const ROUTES = ["/", "/app", "/privacidade", "/termos"];
+export const ROUTES = ["/", "/privacidade", "/termos"];
 export const SITE_DESCRIPTION =
-  "Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS. Seus dados ficam só no seu navegador.";
+  "Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS. Seu perfil fica salvo na sua conta.";

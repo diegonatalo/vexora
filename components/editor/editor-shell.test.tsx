@@ -19,9 +19,9 @@ import type { Measurement } from "@/types/pdf";
 import {
   createEmptyExperience,
   createEmptyProfile,
+  type AppData,
   type Profile,
 } from "@/lib/schema";
-import type { AppData } from "@/lib/storage";
 
 /** Resultado de prepararPdf sem gerar PDF de verdade. */
 function fakePrepared(
