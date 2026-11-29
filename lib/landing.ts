@@ -94,12 +94,23 @@ export const FAQ: Faq[] = [
   },
 ];
 
-export type Photo = { src: string; alt: string };
-
-/** Foto do Unsplash (licença livre), guardada em `public/landing/`. */
-export const PHOTO: Photo = {
-  src: "/landing/recrutadora.webp",
-  alt: "Recrutadora lendo um currículo impresso numa mesa de escritório.",
+/** O currículo de exemplo da landing (pessoa fictícia, o mesmo dos prints). */
+export const SAMPLE_CV = {
+  name: "MARINA DUARTE",
+  role: "Analista de Dados",
+  contact: "Curitiba, PR · (41) 99999-0000 · marina@exemplo.com",
+  sections: [
+    {
+      title: "RESUMO",
+      text: "Analista de dados com 5 anos de experiência em varejo, transformando vendas e estoque em painéis que guiam decisões de compra.",
+    },
+    {
+      title: "EXPERIÊNCIA",
+      text: "Analista de Dados Pleno · Rede Exemplo de Supermercados · 03/2022 – Atual. Criei painéis de vendas por loja usados pelos 40 gerentes da rede toda semana.",
+    },
+    { title: "FORMAÇÃO", text: "Bacharelado em Estatística · Universidade Federal Exemplo · 02/2015 – 12/2019" },
+    { title: "HABILIDADES", text: "Técnicas: SQL, Python, Power BI, Estatística. Ferramentas: Excel, Git, BigQuery." },
+  ],
 };
 
 /** Os itens da verificação ATS do editor (`lib/ats/checks.ts`), na mesma ordem. */

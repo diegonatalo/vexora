@@ -14,7 +14,7 @@
 ![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript_6-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)
-![dados](https://img.shields.io/badge/dados-na_sua_conta-0b6b4d?style=flat-square)
+![dados](https://img.shields.io/badge/dados-na_sua_conta-18181b?style=flat-square)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-16a34a?style=flat-square)
 
 </div>
@@ -30,7 +30,7 @@
 **Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS.**<br />
 O Vexora é um gerador de currículo em PDF. Você cadastra seu perfil uma vez, confere a verificação ATS (os sistemas que leem currículos antes de um recrutador) e baixa um CV de 1 página que esses sistemas conseguem ler.
 
-O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil.
+O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil, em tons de zinc nos temas claro e escuro, com a fonte Geist.
 
 <br />
 
@@ -42,21 +42,21 @@ O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num b
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Editor do Vexora com navegação de seções, formulário de dados pessoais, espaço da página e pré-visualização do CV em PDF" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Editor do Vexora no tema escuro: seções à esquerda com a conta embaixo, formulário de dados pessoais no centro e, à direita, o espaço da página e a prévia do PDF" width="100%" /></picture>
 <br />
-<sub><b>Editor</b>: seções à esquerda, formulário no centro e pré-visualização do PDF à direita. Os dados do print são fictícios.</sub>
+<sub><b>Editor</b>: seções e conta à esquerda, formulário no centro e o PDF à direita, no tema claro ou escuro. Os dados do print são fictícios.</sub>
 
 <br />
 
-<img src="docs/assets/shot-02.svg" alt="Seção Experiência com cartão de item, interruptor Exibir no CV, datas e tópicos com contador de caracteres" width="100%" />
+<img src="docs/assets/shot-02.svg" alt="Seção Experiência com o cartão aberto: alça para arrastar, interruptor Exibir no CV, cargo, empresa, datas e tópicos com contador de caracteres" width="100%" />
 <br />
 <sub><b>Experiência</b>: "Exibir no CV" oculta o item do PDF sem apagá-lo.</sub>
 
 <br />
 
-<img src="docs/assets/shot-03.svg" alt="Editor no celular, com a navegação de seções em faixa rolável, e pré-visualização do CV com o espaço da página usado" width="100%" />
+<img src="docs/assets/shot-03.svg" alt="Editor no celular, com as seções numa faixa de botões, e a prévia do CV com o espaço da página usado" width="100%" />
 <br />
-<sub><b>No celular</b>: o seletor Editar e Prévia alterna entre o formulário e o PDF.</sub>
+<sub><b>No celular</b>: as seções viram uma faixa de botões, e o seletor Editar e Prévia alterna entre o formulário e o PDF.</sub>
 
 </div>
 
@@ -80,7 +80,7 @@ O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num b
 <img src="docs/assets/f-06.svg" alt="Organização livre: Arraste e solte experiências, formações e certificações. &quot;Exibir no CV&quot; oculta qualquer item do PDF sem apagá-lo. Habilidades são grupos com os nomes que você escolher." width="49%" />
 <br />
 <img src="docs/assets/f-07.svg" alt="Conta e privacidade (LGPD): Conta com e-mail e senha. Cada conta vê só o próprio currículo, e excluir a conta (com a senha) apaga tudo. Sem cookies além do de sessão e sem IA generativa." width="49%" />
-<img src="docs/assets/f-08.svg" alt="Em qualquer aparelho: O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Tema claro e escuro e interface em português do Brasil." width="49%" />
+<img src="docs/assets/f-08.svg" alt="Em qualquer aparelho: O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro em zinc, fonte Geist e interface em português do Brasil." width="49%" />
 
 </div>
 
@@ -155,7 +155,7 @@ Para reexecutar ao salvar: `pnpm test:watch`.
 
 Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro, entrar, sair, senha errada, e-mail repetido, excluir a conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
 
-Os prints da landing (`public/landing/`) saem de um teste à parte, com um perfil fictício: `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts` (depois, converta os PNG para WebP).
+As imagens do projeto saem de um teste à parte, com o app de verdade e um perfil fictício: os prints da landing (`public/landing/`) e do README (`docs/screenshots/`), as imagens de compartilhamento e os ícones (`app/`). Rode `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts --workers=1` e depois converta os PNG da landing para WebP e `test-results/favicon-256.png` para `app/favicon.ico`.
 
 ```bash
 pnpm exec playwright install chromium   # só na primeira vez
@@ -206,9 +206,9 @@ Todas as decisões, com o porquê, estão em [`docs/decisions.md`](docs/decision
 ### 🔎 SEO e compartilhamento
 
 - `sitemap.xml` e `robots.txt` vêm de `app/sitemap.ts` e `app/robots.ts`.
-- Open Graph e Twitter Card (título, descrição e imagem de 1200x630) são definidos em `app/layout.tsx`. A landing (`/`) apresenta o projeto, e o editor mora em `/app`, com título próprio. O endereço antigo `/editor` redireciona para `/app` (308, em `lib/redirects.ts`), então links antigos continuam valendo.
+- Open Graph e Twitter Card (título, descrição e imagem de 1200x630) são definidos em `app/layout.tsx`. A imagem (`app/opengraph-image.png`, igual à `twitter-image.png`) é gerada pelo `e2e/screenshots.spec.ts` com as fontes e as cores do próprio app. A landing (`/`) apresenta o projeto, e o editor mora em `/app`, com título próprio. O endereço antigo `/editor` redireciona para `/app` (308, em `lib/redirects.ts`), então links antigos continuam valendo.
 - O endereço público vem de `lib/site.ts`: `NEXT_PUBLIC_SITE_URL` se definida, `http://localhost:3000` em desenvolvimento e `https://vexoradn.vercel.app` nos demais casos.
-- Favicon: `icon.svg`, `favicon.ico` e `apple-icon.png` em `app/`.
+- Ícones: `icon.svg`, `favicon.ico` e `apple-icon.png` em `app/`, todos com a marca (o V que também é um "ok").
 
 ### 🌐 Deploy
 

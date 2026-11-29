@@ -149,14 +149,14 @@ const CollapsedExperience = ({
       type="button"
       onClick={onOpen}
       aria-expanded={false}
-      className="border-line bg-surface hover:border-accent flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left shadow-sm transition duration-150 hover:shadow-md"
+      className="border-line bg-surface hover:bg-sunken rounded-card flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 border px-4 py-3 text-left transition duration-150"
     >
       <span className="flex min-w-0 items-center gap-3">
-        <span className="bg-accent text-on-accent grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold">
+        <span className="border-line bg-sunken text-ink-2 grid size-7 shrink-0 place-items-center rounded-full border font-mono text-xs">
           {index + 1}
         </span>
         <span className="min-w-0">
-          <span className="font-display block truncate font-semibold">
+          <span className="block truncate font-semibold">
             Experiência {index + 1}
           </span>
           <span className="text-muted block truncate text-sm">

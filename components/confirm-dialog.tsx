@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 
@@ -32,7 +33,7 @@ export const ConfirmDialog = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center sm:p-6 dark:bg-black/65"
       onClick={onCancel}
     >
       <div
@@ -41,7 +42,7 @@ export const ConfirmDialog = ({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="rounded-card border-line bg-surface shadow-pop w-full max-w-sm border p-6"
+        className="border-line bg-surface shadow-pop w-full max-w-[420px] rounded-[20px] border p-6 sm:rounded-2xl"
       >
         <form
           onSubmit={(e) => {
@@ -49,8 +50,11 @@ export const ConfirmDialog = ({
             if (!confirmDisabled) onConfirm();
           }}
         >
-          <h2 className="font-display text-2xl font-bold tracking-tight text-balance">{title}</h2>
-          <p className="text-muted mt-2 text-pretty">{description}</p>
+          <span aria-hidden="true" className="bg-danger-soft text-danger grid size-10 place-items-center rounded-field">
+            <Icon name="trash" size={20} />
+          </span>
+          <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] text-balance">{title}</h2>
+          <p className="text-ink-2 mt-2 text-pretty">{description}</p>
           {children && <div className="mt-4">{children}</div>}
           <div className="mt-6 flex gap-2">
             <button type="button" onClick={onCancel} className={`${BUTTON.secondary} flex-1`}>

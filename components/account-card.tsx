@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/ui/icons";
-import { BUTTON } from "@/components/ui/styles";
+import { BUTTON, KICKER } from "@/components/ui/styles";
 import { authClient } from "@/lib/auth-client";
 import { ACCOUNT_HEADER, deleteErrorMessage } from "@/lib/auth-form";
 import type { Account } from "@/types/account";
@@ -55,23 +55,33 @@ export const AccountCard = ({ account }: { account: Account }) => {
   };
 
   return (
-    <section className="border-line bg-sunken/60 rounded-2xl border p-5" aria-labelledby="account-title">
-      <h2 id="account-title" className="font-display flex items-center gap-2 text-lg font-semibold">
-        <Icon name="user" size={20} className="text-accent" />
+    <section className="rounded-card border-line bg-surface border p-4" aria-labelledby="account-title">
+      <h2 id="account-title" className={KICKER}>
         Sua conta
       </h2>
-      <p className="mt-1.5 truncate font-medium">{account.name}</p>
-      <p className="text-muted truncate text-sm">{account.email}</p>
-      <p className="text-muted mt-2 text-sm">
-        O currículo fica salvo na sua conta e abre em qualquer computador ou celular em que você entrar.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={BUTTON.secondary} onClick={signOut} disabled={pending}>
-          <Icon name="log-out" size={18} />
+      <div className="mt-3 flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="border-line bg-sunken grid size-9 shrink-0 place-items-center rounded-full border text-sm font-semibold"
+        >
+          {account.name.trim().charAt(0).toUpperCase() || <Icon name="user" size={18} />}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{account.name}</p>
+          <p className="text-muted truncate text-[13px]">{account.email}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex gap-1.5">
+        <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={signOut} disabled={pending}>
+          <Icon name="log-out" size={16} />
           Sair
         </button>
-        <button type="button" className={BUTTON.ghost} onClick={() => setConfirmDelete(true)} disabled={pending}>
-          <Icon name="trash" size={18} />
+        <button
+          type="button"
+          className={`${BUTTON.ghost} text-danger hover:bg-danger-soft hover:text-danger flex-1 px-2.5 text-sm whitespace-nowrap`}
+          onClick={() => setConfirmDelete(true)}
+          disabled={pending}
+        >
           Excluir conta
         </button>
       </div>

@@ -166,7 +166,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M5 20h14" />
     </>
   ),
-  logo: <path d="M5 6l7 13 7-13" strokeWidth="3" />,
+  logo: <path d="M5 7.5 10.8 17.5 19.5 4.5" strokeWidth="2.8" />,
 };
 
 type Props = Omit<SVGProps<SVGSVGElement>, "name"> & {

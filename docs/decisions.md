@@ -144,5 +144,21 @@ Registro curto das decisões que não estavam no prompt original.
 - **Salvamento em segundo plano:** debounce de 600 ms, um salvamento por vez (o próximo usa a versão que o anterior devolveu). Enquanto há algo não salvo, o navegador pergunta antes de fechar a aba (`beforeunload`). Erro de rede aparece no topo e a próxima edição tenta de novo.
 - **A conta fica no editor:** como o app tem uma tela só, "Sua conta" (sair e excluir) ocupa o lugar do antigo cartão de backup, abaixo do formulário. Excluir pede a senha num modal que prende o foco e fecha com Esc.
 - **Banco de desenvolvimento:** a branch `dev` do Neon tem o banco `vexora_dev`; a trava de `lib/dev-database.ts` recusa qualquer banco que não termine em `_dev` no `pnpm dev`, nas migrações e no E2E. O CI usa um Postgres descartável.
+- **Privacidade e termos:** `components/legal-page.tsx` e `components/site-footer.tsx` seguem iguais ao modelo do standard-kit (o check exige). O visual novo entra pela barra do topo (marca e "Abrir o editor") e pelas abas Privacidade/Termos, passadas como `header`.
+- **Um currículo por conta (correção):** a chave `(user_id, id)` deixava duas primeiras visitas ao mesmo tempo criarem dois perfis vazios, e o editor podia abrir o errado depois de salvar. O E2E pegou isso sob carga. Um índice único em `profiles.user_id` fecha o caso; a migração `0001` apaga duplicados antes, ficando com o salvo por último.
 - **Prints da landing:** sem o import de JSON, `e2e/screenshots.spec.ts` cria uma conta pela API e grava o perfil de exemplo direto no banco de desenvolvimento.
+
+## Redesign: zinc e Geist
+
+- **Paleta zinc fria nos dois temas**, no lugar do papel creme e do verde (desenhada no canvas "Vexora — redesign da UI"). O token `accent` agora é a própria tinta (quase preto no claro, quase branco no escuro): botões principais, foco, seleção e interruptores. Assim os componentes que já usavam `accent` mudaram sem reescrever classe por classe.
+- **Cor só com significado:** `ok` (verde) na verificação ATS e nas seções concluídas, `warn-*` (âmbar) no que corrigir, `danger` (vermelho) só em excluir a conta. O PDF continua branco nos dois temas, porque é o arquivo real.
+- **Borda dos campos:** `field` é mais escura que os fios (`line`) para o contorno dos campos ter contraste de 3:1, que o canvas não tinha.
+- **Geist e Geist Mono** (`next/font/google`) no lugar de Inter e Space Grotesk. Mono em rótulos, contadores e porcentagens.
+- **Marca:** o V virou um "ok", com o traço da direita mais alto, e o nome vai em minúsculas (`vexora`). `app/icon.svg`, `favicon.ico`, `apple-icon.png` e as imagens de compartilhamento usam a marca nova.
+- **Imagens geradas pelo app:** `e2e/screenshots.spec.ts` tira os prints da landing e do README do editor de verdade e monta as imagens de compartilhamento e os ícones sobre a própria landing (troca o corpo da página), para usar a Geist e os tokens do app sem baixar nada de fora.
+- **Landing sem a foto:** o topo mostra a folha do currículo de exemplo com a verificação ATS por cima. O cabeçalho ganhou links da página, "Entrar" (vai para `/app`, que leva quem não tem sessão para `/entrar`) e "Criar conta".
+- **Editor:** "Sua conta" saiu de baixo do formulário e foi para a coluna da esquerda, sob as seções. No celular as seções viram uma faixa de botões que rola de lado.
+- **Privacidade e termos:** `components/legal-page.tsx` e `components/site-footer.tsx` seguem iguais ao modelo do standard-kit (o check exige). O visual novo entra pela barra do topo (marca e "Abrir o editor") e pelas abas Privacidade/Termos, passadas como `header`.
+- **Um currículo por conta (correção):** a chave `(user_id, id)` deixava duas primeiras visitas ao mesmo tempo criarem dois perfis vazios, e o editor podia abrir o errado depois de salvar. O E2E pegou isso sob carga. Um índice único em `profiles.user_id` fecha o caso; a migração `0001` apaga duplicados antes, ficando com o salvo por último.
+- **Prints da landing:** `e2e/screenshots.spec.ts` grava o perfil de exemplo no banco antes de abrir o editor, para nenhum salvamento da tela concorrer com ele.
 

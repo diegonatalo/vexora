@@ -10,7 +10,7 @@ Para reexecutar ao salvar: `pnpm test:watch`.
 
 Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro, entrar, sair, senha errada, e-mail repetido, excluir a conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
 
-Os prints da landing (`public/landing/`) saem de um teste à parte, com um perfil fictício: `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts` (depois, converta os PNG para WebP).
+As imagens do projeto saem de um teste à parte, com o app de verdade e um perfil fictício: os prints da landing (`public/landing/`) e do README (`docs/screenshots/`), as imagens de compartilhamento e os ícones (`app/`). Rode `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts --workers=1` e depois converta os PNG da landing para WebP e `test-results/favicon-256.png` para `app/favicon.ico`.
 
 ```bash
 pnpm exec playwright install chromium   # só na primeira vez

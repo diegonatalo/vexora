@@ -29,7 +29,7 @@
     {
       "label": "dados",
       "message": "na sua conta",
-      "color": "0b6b4d"
+      "color": "18181b"
     }
   ],
   "banner": {
@@ -47,13 +47,13 @@
         "file": "docs/screenshots/editor.png",
         "file_light": "docs/screenshots/editor-claro.png",
         "title": "Editor",
-        "alt": "Editor do Vexora com navegação de seções, formulário de dados pessoais, espaço da página e pré-visualização do CV em PDF",
-        "caption": "<b>Editor</b>: seções à esquerda, formulário no centro e pré-visualização do PDF à direita. Os dados do print são fictícios."
+        "alt": "Editor do Vexora no tema escuro: seções à esquerda com a conta embaixo, formulário de dados pessoais no centro e, à direita, o espaço da página e a prévia do PDF",
+        "caption": "<b>Editor</b>: seções e conta à esquerda, formulário no centro e o PDF à direita, no tema claro ou escuro. Os dados do print são fictícios."
       },
       {
         "file": "docs/screenshots/experiencia.png",
         "title": "Experiência",
-        "alt": "Seção Experiência com cartão de item, interruptor Exibir no CV, datas e tópicos com contador de caracteres",
+        "alt": "Seção Experiência com o cartão aberto: alça para arrastar, interruptor Exibir no CV, cargo, empresa, datas e tópicos com contador de caracteres",
         "caption": "<b>Experiência</b>: \"Exibir no CV\" oculta o item do PDF sem apagá-lo."
       },
       {
@@ -62,8 +62,8 @@
           "docs/screenshots/previa-celular.png"
         ],
         "title": "No celular",
-        "alt": "Editor no celular, com a navegação de seções em faixa rolável, e pré-visualização do CV com o espaço da página usado",
-        "caption": "<b>No celular</b>: o seletor Editar e Prévia alterna entre o formulário e o PDF."
+        "alt": "Editor no celular, com as seções numa faixa de botões, e a prévia do CV com o espaço da página usado",
+        "caption": "<b>No celular</b>: as seções viram uma faixa de botões, e o seletor Editar e Prévia alterna entre o formulário e o PDF."
       }
     ]
   },
@@ -98,7 +98,7 @@
     },
     {
       "title": "Em qualquer aparelho",
-      "desc": "O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Tema claro e escuro e interface em português do Brasil."
+      "desc": "O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro em zinc, fonte Geist e interface em português do Brasil."
     }
   ],
   "credits": [],

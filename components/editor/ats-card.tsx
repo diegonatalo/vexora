@@ -8,20 +8,16 @@ export const AtsCard = ({ checks }: { checks: Check[] | null }) => {
   const failures = checks?.filter((c) => !c.ok) ?? [];
 
   return (
-    <section className={`${CARD} p-5`} aria-labelledby="ats-title">
+    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby="ats-title">
       <div className="flex items-baseline justify-between gap-3">
-        <h2
-          id="ats-title"
-          className="font-display flex items-center gap-2 text-lg font-semibold"
-        >
-          <Icon name="shield" size={20} className="text-accent" />
+        <h2 id="ats-title" className="text-[15px] font-semibold">
           Verificação ATS
         </h2>
         {checks && (
           <span
-            className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
               failures.length === 0
-                ? "bg-accent-soft text-accent-deep"
+                ? "bg-ok-soft text-ok-ink"
                 : "bg-warn-bg text-warn-ink"
             }`}
           >
@@ -43,7 +39,7 @@ export const AtsCard = ({ checks }: { checks: Check[] | null }) => {
               <li key={c.id} className="flex items-start gap-2.5 text-sm">
                 <span
                   aria-hidden="true"
-                  className="bg-accent-soft text-accent-deep mt-0.5 grid size-5 shrink-0 place-items-center rounded-full"
+                  className="bg-ok-soft text-ok mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full"
                 >
                   <Icon name="check" size={12} />
                 </span>
@@ -59,7 +55,7 @@ export const AtsCard = ({ checks }: { checks: Check[] | null }) => {
               {failures.map((c) => (
                 <li
                   key={c.id}
-                  className="bg-warn-bg text-warn-ink flex items-start gap-2.5 rounded-xl p-3.5 text-sm"
+                  className="bg-warn-bg text-warn-ink border-warn-line flex items-start gap-2.5 rounded-field border p-3 text-sm"
                 >
                   <Icon
                     name="alert"

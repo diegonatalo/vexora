@@ -152,7 +152,7 @@ const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
         {label}
       </label>
       <div
-        className={`bg-sunken focus-within:border-accent focus-within:bg-surface focus-within:ring-accent/15 flex min-h-12 items-center rounded-field border pr-0.5 transition duration-150 focus-within:ring-4 ${
+        className={`bg-surface focus-within:border-ink focus-within:ring-ink/10 flex min-h-12 items-center rounded-field border pr-0.5 transition duration-150 focus-within:ring-4 ${
           error ? "border-warn-icon ring-warn-icon/10 ring-4" : "border-field"
         }`}
       >

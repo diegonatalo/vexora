@@ -1,9 +1,13 @@
 "use client";
 
 import { Icon } from "@/components/ui/icons";
-import { CARD, KICKER } from "@/components/ui/styles";
+import { KICKER } from "@/components/ui/styles";
 import { SECTIONS, type SectionId, type SectionStatus } from "@/lib/sections";
 
+/**
+ * As seções do editor. No celular, uma faixa de botões que rola de lado; a
+ * partir de `lg`, uma lista com o número da seção à direita.
+ */
 export const SectionNav = ({
   active,
   status,
@@ -19,12 +23,12 @@ export const SectionNav = ({
   const total = SECTIONS.length;
   const pct = Math.round((completedCount / total) * 100);
   return (
-    <nav aria-labelledby="sections-title" className={`${CARD} p-4`}>
-      <div className="mb-3 flex items-baseline justify-between px-2">
+    <nav aria-labelledby="sections-title" className="lg:rounded-card lg:border-line lg:bg-surface lg:border lg:px-2.5 lg:pt-4 lg:pb-2.5">
+      <div className="mb-2.5 flex items-baseline justify-between px-0.5 lg:px-2">
         <h2 id="sections-title" className={KICKER}>
           Seções
         </h2>
-        <span className="text-muted text-xs font-medium">
+        <span className="text-muted font-mono text-xs">
           {completedCount} de {total}
         </span>
       </div>
@@ -34,15 +38,15 @@ export const SectionNav = ({
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={completedCount}
-        className="bg-line mx-2 mb-4 h-1.5 overflow-hidden rounded-full"
+        className="bg-sunken mb-3 hidden h-1 overflow-hidden rounded-full lg:mx-2 lg:block"
       >
         <div
-          className="bg-accent h-full rounded-full transition-[width] duration-500"
+          className="bg-ink h-full rounded-full transition-[width] duration-500"
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      <ul className="relative -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+      <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
         {SECTIONS.map(({ id, title }, i) => {
           const s = status[id];
           const isActive = id === active;
@@ -52,29 +56,29 @@ export const SectionNav = ({
                 type="button"
                 onClick={() => onSelect(id)}
                 aria-current={isActive ? "step" : undefined}
-                className={`rounded-field flex min-h-11 w-full items-center gap-3 px-2.5 py-1.5 text-left whitespace-nowrap transition-colors duration-150 lg:whitespace-normal ${
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-full border px-3.5 text-left text-sm whitespace-nowrap transition-colors duration-150 lg:rounded-[9px] lg:border-0 lg:px-2.5 lg:text-[14.5px] lg:whitespace-normal ${
                   isActive
-                    ? "bg-accent-soft text-accent-deep font-semibold"
-                    : "hover:bg-sunken"
+                    ? "bg-ink text-paper border-ink lg:bg-accent-soft lg:text-ink font-medium"
+                    : "border-line bg-surface text-ink-2 hover:bg-sunken lg:bg-transparent"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors ${
-                    isActive
-                      ? "bg-accent text-on-accent"
-                      : s.completed
-                        ? "bg-accent-soft text-accent-deep"
-                        : "border-line text-muted border"
-                  }`}
-                >
-                  {s.completed && !isActive ? (
-                    <Icon name="check" size={14} strokeWidth={3} />
-                  ) : (
-                    i + 1
-                  )}
-                </span>
+                {s.completed ? (
+                  <span
+                    aria-hidden="true"
+                    className="bg-ok text-surface grid size-[18px] shrink-0 place-items-center rounded-full"
+                  >
+                    <Icon name="check" size={11} strokeWidth={3.2} />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="border-line-strong size-[18px] shrink-0 rounded-full border-[1.5px]"
+                  />
+                )}
                 <span className="flex-1">{title}</span>
+                <span aria-hidden="true" className="text-muted hidden font-mono text-xs lg:inline">
+                  {i + 1}
+                </span>
                 <span className="sr-only">
                   {s.completed ? " (concluída)" : " (incompleta)"}
                 </span>

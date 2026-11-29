@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { Profile } from "@/lib/schema";
 
@@ -96,7 +97,7 @@ export const rateLimit = pgTable("rate_limit", {
 });
 
 /* ---------- Vexora ----------
- * One CV profile per account. It is a single document edited by one form and
+ * One CV profile per account (a unique index on user_id). It is a single document edited by one form and
  * saved whole, so it lives in a `jsonb` column validated by `profileSchema`.
  * The key is (user_id, id): nobody can write over another person's row.
  */
@@ -114,5 +115,9 @@ export const profiles = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.id] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.id] }),
+    // um currículo por conta: duas primeiras visitas ao mesmo tempo não criam dois
+    uniqueIndex("profiles_user_id_unique").on(t.userId),
+  ],
 );
