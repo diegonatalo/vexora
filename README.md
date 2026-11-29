@@ -14,7 +14,7 @@
 ![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript_6-3178c6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)
-![dados](https://img.shields.io/badge/dados-s%C3%B3_no_navegador-0b6b4d?style=flat-square)
+![dados](https://img.shields.io/badge/dados-na_sua_conta-0b6b4d?style=flat-square)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-16a34a?style=flat-square)
 
 </div>
@@ -30,7 +30,7 @@
 **Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS.**<br />
 O Vexora é um gerador de currículo em PDF. Você cadastra seu perfil uma vez, confere a verificação ATS (os sistemas que leem currículos antes de um recrutador) e baixa um CV de 1 página que esses sistemas conseguem ler.
 
-Tudo roda no navegador: não há backend, login nem IA generativa. Seus dados ficam só no seu navegador (IndexedDB) e podem ser exportados e importados em JSON para backup. A interface é em português do Brasil.
+O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil.
 
 <br />
 
@@ -70,7 +70,7 @@ Tudo roda no navegador: não há backend, login nem IA generativa. Seus dados fi
 
 <div align="center">
 
-<img src="docs/assets/f-01.svg" alt="Editor por seções: Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo a cada edição, mesmo incompleto." width="49%" />
+<img src="docs/assets/f-01.svg" alt="Editor por seções: Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo na sua conta a cada edição, mesmo incompleto." width="49%" />
 <img src="docs/assets/f-02.svg" alt="CV de 1 página para ATS: PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos de seção padrão. O texto sai selecionável, na ordem certa." width="49%" />
 <br />
 <img src="docs/assets/f-03.svg" alt="Ajuste automático de página: Espaçamento, fonte (de 11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se ainda não couber, o download é bloqueado e o app sugere o que enxugar." width="49%" />
@@ -79,8 +79,8 @@ Tudo roda no navegador: não há backend, login nem IA generativa. Seus dados fi
 <img src="docs/assets/f-05.svg" alt="Pré-visualização fiel: A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe." width="49%" />
 <img src="docs/assets/f-06.svg" alt="Organização livre: Arraste e solte experiências, formações e certificações. &quot;Exibir no CV&quot; oculta qualquer item do PDF sem apagá-lo. Habilidades são grupos com os nomes que você escolher." width="49%" />
 <br />
-<img src="docs/assets/f-07.svg" alt="Privacidade (LGPD): Sem backend, sem login e sem IA generativa. Seus dados ficam só no IndexedDB deste navegador e nada é enviado a servidor." width="49%" />
-<img src="docs/assets/f-08.svg" alt="Backup e tema: Exporte e importe o perfil em JSON, inclusive backups antigos. Tema claro e escuro, interface em português do Brasil e Lighthouse de acessibilidade 100 no editor." width="49%" />
+<img src="docs/assets/f-07.svg" alt="Conta e privacidade (LGPD): Conta com e-mail e senha. Cada conta vê só o próprio currículo, e excluir a conta (com a senha) apaga tudo. Sem cookies além do de sessão e sem IA generativa." width="49%" />
+<img src="docs/assets/f-08.svg" alt="Em qualquer aparelho: O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Tema claro e escuro e interface em português do Brasil." width="49%" />
 
 </div>
 
@@ -94,7 +94,7 @@ Tudo roda no navegador: não há backend, login nem IA generativa. Seus dados fi
 
 <div align="center">
 
-<img src="docs/assets/stack.svg" alt="Stack: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Zod · React Hook Form, @react-pdf/renderer · pdfjs-dist, Vitest 5" width="100%" />
+<img src="docs/assets/stack.svg" alt="Stack: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Zod · React Hook Form, Drizzle · Neon Postgres · Better Auth, @react-pdf/renderer · pdfjs-dist, Vitest 5" width="100%" />
 
 </div>
 
@@ -112,7 +112,9 @@ Requer [Node.js](https://nodejs.org) 22 ou superior.
 git clone https://github.com/diegonatalo/vexora.git
 cd vexora
 pnpm install
-pnpm dev        # http://localhost:3000
+cp .env.example .env.local   # e preencha (veja abaixo)
+pnpm db:migrate              # cria as tabelas no banco de desenvolvimento
+pnpm dev                     # http://localhost:3000
 ```
 
 | Comando | O que faz |
@@ -126,10 +128,20 @@ pnpm dev        # http://localhost:3000
 | `pnpm test:watch` | Roda os testes e reexecuta ao salvar |
 | `pnpm check` | Roda typecheck, lint e testes em sequência |
 | `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
+| `pnpm db:generate` | Gera uma migração em `drizzle/` a partir de `lib/db/schema.ts` |
+| `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
 
 ### 🔑 Variáveis de ambiente
 
-Nenhuma é obrigatória. `NEXT_PUBLIC_SITE_URL` é opcional: define o endereço público usado no sitemap, no robots e nas imagens de compartilhamento.
+Estão todas no [`.env.example`](.env.example).
+
+| Variável | Para quê |
+|---|---|
+| `DATABASE_URL` | Postgres (Neon). Em desenvolvimento, uma branch `dev` com um banco terminado em `_dev`: fora disso, `pnpm dev`, `db:migrate` e o E2E recusam o banco (`lib/dev-database.ts`). |
+| `DATABASE_URL_UNPOOLED` | A mesma, sem o pooler, usada pelas migrações. |
+| `BETTER_AUTH_SECRET` | Assina os cookies de sessão. Um diferente por ambiente (`openssl rand -base64 32`). |
+| `BETTER_AUTH_URL` | Endereço local (`http://localhost:3000`). Na Vercel não precisa. |
+| `NEXT_PUBLIC_SITE_URL` | Opcional: endereço público usado no sitemap, no robots e nas imagens de compartilhamento. |
 
 ### 🧪 Testes
 
@@ -137,11 +149,11 @@ Nenhuma é obrigatória. `NEXT_PUBLIC_SITE_URL` é opcional: define o endereço 
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema e o armazenamento dos currículos, as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
+Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta (pela API do Better Auth, com o adaptador em memória), o salvamento em segundo plano, as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
-Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros: salvar o perfil e recarregar, gerar e baixar o PDF de verdade, exportar o perfil e importar em outro navegador, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
+Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro, entrar, sair, senha errada, e-mail repetido, excluir a conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
 
 Os prints da landing (`public/landing/`) saem de um teste à parte, com um perfil fictício: `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts` (depois, converta os PNG para WebP).
 
@@ -149,6 +161,8 @@ Os prints da landing (`public/landing/`) saem de um teste à parte, com um perfi
 pnpm exec playwright install chromium   # só na primeira vez
 pnpm test:e2e                           # gera o build e testa contra ele
 ```
+
+O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build se ele não for de desenvolvimento. No CI, roda contra um Postgres descartável.
 
 <br />
 
@@ -160,11 +174,12 @@ pnpm test:e2e                           # gera o build e testa contra ele
 
 ```text
 docs/             decisões de projeto (decisions.md) e fontes deste README
+drizzle/          migrações do banco (geradas por pnpm db:generate)
 e2e/              testes de ponta a ponta (Playwright)
 public/           arquivos estáticos
-├── app/          landing (/), editor (/app), /privacidade, /termos, layout, metadados, sitemap e robots
-├── components/   landing, editor (seções, ATS, backup), preview, ui e pdf (documento do CV, react-pdf)
-├── lib/          schema, storage, ajuste de página, checagens ATS e geração do PDF
+├── app/          landing (/), editor (/app), /entrar, /cadastro, /privacidade, /termos, API do Better Auth, sitemap e robots
+├── components/   landing, editor (seções, ATS, conta), telas de entrar e criar conta, preview, ui e pdf
+├── lib/          schema, banco (db/, data/), conta (auth), ajuste de página, checagens ATS e geração do PDF
 └── tests/        utilitários de teste de PDF
 ```
 
@@ -197,7 +212,7 @@ Todas as decisões, com o porquê, estão em [`docs/decisions.md`](docs/decision
 
 ### 🌐 Deploy
 
-O site é publicado na Vercel em <https://vexoradn.vercel.app>. Basta importar o repositório e usar as configurações padrão do Next.js. Não há variáveis obrigatórias.
+O site é publicado na Vercel em <https://vexoradn.vercel.app>. O banco vem da integração do Neon com a Vercel (`DATABASE_URL` e `DATABASE_URL_UNPOOLED`, branch `main` do Neon). Defina também `BETTER_AUTH_SECRET` em Settings > Environment Variables. O script `vercel-build` aplica as migrações antes do build, e a Vercel só publica a `main`.
 
 Ao trocar para um domínio próprio, defina `NEXT_PUBLIC_SITE_URL` (por exemplo `https://vexora.app`) para que o sitemap e as imagens de compartilhamento apontem para ele.
 
