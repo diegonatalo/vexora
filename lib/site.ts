@@ -21,6 +21,9 @@ export const SITE_NAME = "Vexora";
  */
 export const PRIVACY_EMAIL = "contato@exemplo.com.br";
 
+/** Site de quem fez, no rodapé. */
+export const AUTHOR_URL = "https://diegonatalo.dev";
+
 /** Repositório público, no rodapé. */
 export const SOURCE_URL = "https://github.com/diegonatalo/vexora";
 

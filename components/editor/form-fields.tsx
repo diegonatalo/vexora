@@ -103,34 +103,27 @@ const ListFieldInner = ({
   );
 };
 
+/** Título da seção. `icon` fica no tipo por compatibilidade: o visual novo não usa ícone aqui. */
 export const SectionHeader = ({
   title,
   description,
-  icon,
 }: {
   title: string;
   description?: ReactNode;
   icon?: IconName;
 }) => {
   return (
-    <header className="animate-enter mb-8 flex items-start gap-4">
-      {icon && (
-        <span className="bg-accent-soft text-accent-deep grid size-12 shrink-0 place-items-center rounded-2xl">
-          <Icon name={icon} size={24} />
-        </span>
+    <header className="animate-enter mb-7">
+      <h1
+        id="section-title"
+        tabIndex={-1}
+        className="text-[26px] font-semibold tracking-[-0.03em] outline-none sm:text-3xl"
+      >
+        {title}
+      </h1>
+      {description && (
+        <p className="text-ink-2 mt-2 max-w-prose text-[15px] leading-relaxed">{description}</p>
       )}
-      <div className="min-w-0">
-        <h1
-          id="section-title"
-          tabIndex={-1}
-          className="font-display text-3xl font-bold tracking-tight outline-none"
-        >
-          {title}
-        </h1>
-        {description && (
-          <p className="text-muted mt-1.5 max-w-prose">{description}</p>
-        )}
-      </div>
     </header>
   );
 };
@@ -161,24 +154,24 @@ export const CardItem = ({
 }) => {
   const number = title.match(/\d+$/)?.[0];
   return (
-    <fieldset className="border-line bg-sunken/60 rounded-2xl border p-4 sm:p-5">
+    <fieldset className="border-line-strong bg-surface rounded-card border p-4 sm:p-5">
       <legend className="sr-only">{title}</legend>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
           {handle}
           <h3
-            className="font-display flex items-center gap-2.5 text-lg font-semibold"
+            className="flex items-center gap-2.5 text-[15px] font-semibold"
             aria-hidden="true"
           >
             {number && (
-              <span className="bg-accent text-on-accent grid size-7 place-items-center rounded-full text-sm">
+              <span className="border-line bg-sunken text-ink-2 grid size-7 place-items-center rounded-full border font-mono text-xs">
                 {number}
               </span>
             )}
             {title.replace(/\s*\d+$/, "")}
           </h3>
           {aside && (
-            <span className="bg-accent-soft text-accent-deep hidden rounded-full px-2.5 py-0.5 text-xs font-medium sm:inline">
+            <span className="border-line-strong text-muted hidden rounded-full border px-2.5 py-0.5 text-xs font-medium sm:inline">
               {aside}
             </span>
           )}
@@ -226,7 +219,7 @@ export const AddItem = ({
     <button
       type="button"
       onClick={onAdd}
-      className="border-line text-muted hover:border-accent hover:bg-accent-soft hover:text-accent-deep flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed font-medium transition duration-150"
+      className="border-line-strong text-ink-2 hover:bg-sunken hover:text-ink rounded-card flex min-h-12 w-full items-center justify-center gap-2 border border-dashed font-medium transition duration-150"
     >
       <Icon name="plus" size={18} />
       {addText}
@@ -263,8 +256,8 @@ export const VisibilityToggle = ({
               onBlur={field.onBlur}
               ref={field.ref}
             />
-            <span className="bg-stage border-field peer-checked:bg-accent peer-checked:border-accent peer-focus-visible:outline-accent absolute inset-0 rounded-full border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
-            <span className="absolute top-1 left-1 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+            <span className="bg-line-strong peer-checked:bg-ink peer-focus-visible:outline-ink absolute inset-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
+            <span className="bg-surface absolute top-1 left-1 size-4 rounded-full shadow-sm transition-transform peer-checked:translate-x-5" />
           </span>
           <span aria-hidden="true" className="hidden sm:inline">
             Exibir no CV

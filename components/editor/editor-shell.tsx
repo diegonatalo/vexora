@@ -2,7 +2,7 @@
 
 import { BrandLink } from "@/components/landing/brand-link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtsCard } from "@/components/editor/ats-card";
@@ -60,8 +60,6 @@ const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
   links: LinksSection,
 };
 
-const noSubscribe = () => () => {};
-
 type Props = {
   initialData: AppData;
   state: SaveState;
@@ -88,17 +86,27 @@ export const EditorShell = ({
   // Em telas estreitas só um painel aparece por vez (editar ou pré-visualizar).
   const [panel, setPanel] = useState<"edit" | "preview">("edit");
   const firstRender = useRef(true);
-  // Antes de hidratar, o que se digita não chega ao formulário: o topo diz "Carregando…".
-  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const shownState = hydrated ? state : "loading";
-
-  // Todo rascunho é salvo, mesmo com campos inválidos (ver sanitizar.ts).
-  useEffect(() => {
-    return form.subscribe({
-      formState: { values: true },
-      callback: ({ values }) => onChange({ profile: values }),
-    });
-  }, [form, onChange]);
+  // Todo rascunho é salvo, mesmo com campos inválidos (ver sanitizar.ts). Até o
+  // formulário começar a avisar as mudanças, o que se digita não seria salvo: o
+  // topo diz "Carregando…" (e os testes esperam por ele).
+  const listeningRef = useRef(false);
+  const subscribeForm = useCallback(
+    (notify: () => void) => {
+      const unsubscribe = form.subscribe({
+        formState: { values: true },
+        callback: ({ values }) => onChange({ profile: values }),
+      });
+      listeningRef.current = true;
+      notify();
+      return () => {
+        listeningRef.current = false;
+        unsubscribe();
+      };
+    },
+    [form, onChange],
+  );
+  const listening = useSyncExternalStore(subscribeForm, () => listeningRef.current, () => false);
+  const shownState = listening ? state : "loading";
 
   // Ao trocar de seção, leva o foco ao título (leitores de tela e teclado).
   useEffect(() => {
@@ -173,27 +181,39 @@ export const EditorShell = ({
 
   return (
     <FormProvider {...form}>
-      <header className="border-line/70 bg-paper/80 sticky top-0 z-30 border-b backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <BrandLink />
-          <div className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
+      <header className="border-line bg-surface/90 sticky top-0 z-30 border-b backdrop-blur-md">
+        <div className="mx-auto flex min-h-16 max-w-[1680px] flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
+          <BrandLink wordmarkClassName="max-sm:hidden" />
+          {profile.fullName.trim() && (
+            <p className="text-muted hidden items-center gap-3 text-sm lg:flex">
+              <span aria-hidden="true" className="bg-line h-5 w-px" />
+              <span>
+                Currículo de <span className="text-ink font-medium">{profile.fullName}</span>
+              </span>
+            </p>
+          )}
+          <div className="ml-auto flex items-center gap-2">
             <p
               role="status"
               data-saving={shownState === "saving" || shownState === "loading" ? true : undefined}
-              className="border-line bg-surface text-muted flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm"
+              className="border-line text-muted flex h-8 items-center gap-2 rounded-full border px-3 text-[13px]"
             >
-              {shownState === "saved" && (
-                <Icon name="check" size={16} className="text-accent" />
-              )}
-              {(state === "error" || state === "conflict") && (
-                <Icon name="alert" size={16} className="text-warn-icon" />
-              )}
+              <span
+                aria-hidden="true"
+                className={`size-[7px] rounded-full ${
+                  shownState === "saved"
+                    ? "bg-ok"
+                    : shownState === "error" || shownState === "conflict"
+                      ? "bg-warn-icon"
+                      : "bg-field animate-pulse"
+                }`}
+              />
               <span className="max-sm:sr-only">{STATE_TEXT[shownState]}</span>
             </p>
             <ThemeToggle />
             <button
               type="button"
-              className={`${BUTTON.primary} min-h-12 px-5`}
+              className={`${BUTTON.primary} px-3.5 sm:px-4`}
               disabled={withoutName || downloading || doesNotFit}
               title={
                 withoutName
@@ -205,13 +225,19 @@ export const EditorShell = ({
               onClick={downloadPdf}
             >
               <Icon name="download" size={18} />
-              {downloading ? "Gerando…" : "Baixar PDF"}
+              {downloading ? (
+                "Gerando…"
+              ) : (
+                <span>
+                  <span className="max-sm:sr-only">Baixar</span> PDF
+                </span>
+              )}
             </button>
           </div>
           {state === "conflict" && (
             <div
               role="alert"
-              className="text-warn-ink bg-warn-bg flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl px-3 py-2 text-sm"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
             >
               <span className="flex items-center gap-1.5">
                 <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
@@ -225,7 +251,7 @@ export const EditorShell = ({
           {state === "error" && (
             <p
               role="alert"
-              className="text-warn-ink bg-warn-bg flex basis-full items-center justify-end gap-1.5 rounded-xl px-3 py-2 text-sm"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
             >
               <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
               Não foi possível salvar. Verifique sua conexão: a próxima edição tenta de novo.
@@ -234,7 +260,7 @@ export const EditorShell = ({
           {pdfError && (
             <p
               role="alert"
-              className="text-warn-ink bg-warn-bg flex basis-full items-center justify-end gap-1.5 rounded-xl px-3 py-2 text-sm"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
             >
               <Icon name="alert" size={16} className="text-warn-icon" />
               {pdfError}
@@ -243,9 +269,9 @@ export const EditorShell = ({
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1680px] grid-cols-[minmax(0,1fr)] items-start gap-6 px-4 pt-6 pb-28 sm:px-6 lg:grid-cols-[256px_minmax(0,1fr)] xl:grid-cols-[256px_minmax(0,1fr)_460px] xl:pb-8">
+      <main className="mx-auto grid w-full max-w-[1680px] grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 pt-4 pb-28 sm:gap-6 sm:px-6 sm:pt-6 lg:grid-cols-[256px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:px-8 xl:grid-cols-[256px_minmax(0,1fr)_440px] xl:pb-8">
         <div
-          className={`space-y-6 lg:sticky lg:top-24 ${
+          className={`lg:col-start-1 lg:row-start-1 ${
             panel === "preview" ? "max-xl:hidden" : ""
           }`}
         >
@@ -257,8 +283,8 @@ export const EditorShell = ({
           />
         </div>
 
-        <main
-          className={`${CARD} p-5 sm:p-8 lg:p-10 ${
+        <div
+          className={`${CARD} p-5 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-9 ${
             panel === "preview" ? "max-xl:hidden" : ""
           }`}
         >
@@ -268,7 +294,7 @@ export const EditorShell = ({
             aria-label="Editor do perfil"
           >
             <ActiveSection />
-            <div className="border-line mt-10 flex items-center justify-between gap-3 border-t pt-6">
+            <div className="border-line mt-10 -mx-5 flex items-center justify-between gap-3 border-t px-5 pt-5 sm:-mx-8 sm:px-8 lg:-mx-9 lg:px-9">
               {previous ? (
                 <button
                   type="button"
@@ -293,11 +319,18 @@ export const EditorShell = ({
               )}
             </div>
           </form>
-          <div className="mt-8">{footer}</div>
-        </main>
+        </div>
+
+        <div
+          className={`lg:col-start-1 lg:row-start-2 ${
+            panel === "preview" ? "max-xl:hidden" : ""
+          }`}
+        >
+          {footer}
+        </div>
 
         <aside
-          className={`w-full space-y-5 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto xl:pr-1 ${
+          className={`w-full space-y-4 xl:sticky xl:top-[5.5rem] xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-1 ${
             panel === "edit"
               ? "max-xl:hidden"
               : "max-xl:mx-auto max-xl:max-w-xl lg:col-span-2 xl:col-span-1"
@@ -322,7 +355,7 @@ export const EditorShell = ({
           </section>
           <AtsCard checks={checks} />
         </aside>
-      </div>
+      </main>
 
       <div
         role="group"

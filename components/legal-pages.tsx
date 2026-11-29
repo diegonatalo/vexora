@@ -2,20 +2,52 @@ import Link from "next/link";
 import { BrandLink } from "@/components/landing/brand-link";
 import { LegalPage } from "@/components/legal-page";
 import { SiteFooter } from "@/components/site-footer";
-import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
+import { Icon } from "@/components/ui/icons";
+import { BUTTON } from "@/components/ui/styles";
+import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
 const UPDATED_AT = "2026-11-29";
 
-const linkClass = "text-accent-deep font-semibold underline underline-offset-2";
+const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
 
-const Header = () => (
-  <div className="mb-10">
-    <BrandLink />
-  </div>
+/** Barra do topo: a marca e o caminho de volta para o editor. */
+const TopBar = () => (
+  <header className="border-line border-b">
+    <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+      <BrandLink />
+      <Link href="/app" className={`${BUTTON.secondary} ml-auto`}>
+        <Icon name="arrow-left" size={16} />
+        Abrir o editor
+      </Link>
+    </div>
+  </header>
 );
 
-const Footer = () => <SiteFooter privacy terms sourceUrl={SOURCE_URL} authorUrl="https://diegonatalo.dev" />;
+/** Abas entre os dois documentos, acima do título. */
+const Tabs = ({ current }: { current: "privacidade" | "termos" }) => (
+  <nav aria-label="Documentos" className="border-line bg-sunken mb-6 inline-flex gap-1 rounded-xl border p-1">
+    {(
+      [
+        ["privacidade", "/privacidade", "Privacidade"],
+        ["termos", "/termos", "Termos de uso"],
+      ] as const
+    ).map(([id, href, label]) => (
+      <Link
+        key={id}
+        href={href}
+        aria-current={current === id ? "page" : undefined}
+        className={`inline-flex min-h-10 items-center rounded-[9px] px-3.5 text-sm font-medium ${
+          current === id ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"
+        }`}
+      >
+        {label}
+      </Link>
+    ))}
+  </nav>
+);
+
+const Footer = () => <SiteFooter privacy terms sourceUrl={SOURCE_URL} authorUrl={AUTHOR_URL} />;
 
 const Contact = () => (
   <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>
@@ -25,8 +57,9 @@ const Contact = () => (
 
 export const PrivacyPage = () => (
   <>
+    <TopBar />
     <LegalPage
-      header={<Header />}
+      header={<Tabs current="privacidade" />}
       title="Privacidade"
       summary="O Vexora guarda a sua conta e o seu currículo num banco de dados, para você editar de qualquer aparelho. Aqui está o que fica guardado, quem recebe e como apagar."
       updatedAt={UPDATED_AT}
@@ -127,8 +160,9 @@ export const PrivacyPage = () => (
 
 export const TermsPage = () => (
   <>
+    <TopBar />
     <LegalPage
-      header={<Header />}
+      header={<Tabs current="termos" />}
       title="Termos de uso"
       summary="As regras para usar o Vexora. Ao criar uma conta, você concorda com elas."
       updatedAt={UPDATED_AT}

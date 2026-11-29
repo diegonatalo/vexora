@@ -18,18 +18,18 @@ export const PageSpace = ({ measurement, layoutFit, fitted, suggestions }: Props
   const overflowed = measurement !== null && !fitted;
 
   return (
-    <section className={`${CARD} p-5`} aria-labelledby="spacing-title">
+    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby="spacing-title">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="spacing-title" className="font-display text-lg font-semibold">
+        <h2 id="spacing-title" className="text-[15px] font-semibold">
           Espaço da página
         </h2>
         {measurement && (
           <span
-            className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
+            className={
               overflowed
-                ? "bg-warn-bg text-warn-ink"
-                : "bg-accent-soft text-accent-deep"
-            }`}
+                ? "bg-warn-bg text-warn-ink rounded-full px-2.5 py-0.5 text-xs font-medium"
+                : "text-ink-2 font-mono text-sm"
+            }
           >
             {pct}% usado
           </span>
@@ -43,10 +43,10 @@ export const PageSpace = ({ measurement, layoutFit, fitted, suggestions }: Props
         aria-valuemax={100}
         aria-valuenow={Math.min(pct, 100)}
         aria-valuetext={measurement ? `${pct}% usado` : "Calculando"}
-        className="bg-line mt-3 h-2.5 overflow-hidden rounded-full"
+        className="bg-sunken mt-3 h-1.5 overflow-hidden rounded-full"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${overflowed ? "bg-warn-icon" : "bg-accent"}`}
+          className={`h-full rounded-full transition-[width] duration-500 ${overflowed ? "bg-warn-icon" : "bg-ink"}`}
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>
@@ -76,7 +76,7 @@ export const PageSpace = ({ measurement, layoutFit, fitted, suggestions }: Props
       {overflowed && (
         <div
           role="alert"
-          className="bg-warn-bg text-warn-ink mt-3 flex items-start gap-2.5 rounded-xl p-3.5 text-sm"
+          className="bg-warn-bg text-warn-ink border-warn-line mt-3 flex items-start gap-2.5 rounded-field border p-3 text-sm"
         >
           <Icon
             name="alert"

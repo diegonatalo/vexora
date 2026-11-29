@@ -77,21 +77,20 @@ const sampleProfile = (): Profile => {
 
 /**
  * Grava o perfil de exemplo direto no banco do E2E (o mesmo do servidor de teste,
- * que a trava de lib/dev-database.ts já conferiu no playwright.config.ts).
+ * que a trava de lib/dev-database.ts já conferiu no playwright.config.ts), antes de
+ * abrir o editor: assim nenhum salvamento da tela concorre com ele.
  */
 const seedProfile = async (email: string) => {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {
-    const { rows } = await client.query<{ id: string }>(
-      'select p.id from profiles p join "user" u on u.id = p.user_id where u.email = $1',
-      [email],
-    );
-    const profile = { ...sampleProfile(), id: rows[0].id };
+    const profile = sampleProfile();
     await client.query(
-      'update profiles set data = $1, version = version + 1 where id = $2',
-      [JSON.stringify(profile), profile.id],
+      `insert into profiles (user_id, id, data)
+       select id, $2, $3 from "user" where email = $1
+       on conflict (user_id, id) do update set data = excluded.data`,
+      [email, profile.id, JSON.stringify(profile)],
     );
   } finally {
     await client.end();
@@ -102,11 +101,9 @@ for (const scheme of ["light", "dark"] as const) {
   test(`print do editor (${scheme})`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: scheme });
-    const email = await signUpByApi(page.request, baseURL!);
-    // abrir o editor cria o perfil vazio da conta; depois ele recebe o exemplo
-    await openEditor(page);
+    const email = await signUpByApi(page.request, baseURL!, `marina-${Date.now().toString(36)}@exemplo.test`, "Marina Duarte");
     await seedProfile(email);
-    await page.reload();
+    await openEditor(page);
     await expect(page.getByLabel("Nome completo")).toHaveValue("Marina Duarte");
     await saved(page);
     // Dá tempo de a prévia do PDF renderizar.

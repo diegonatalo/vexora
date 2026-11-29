@@ -10,9 +10,14 @@ export const uniqueEmail = () =>
  * Cria uma conta pela API do Better Auth. A resposta já traz o cookie de
  * sessão, que fica no contexto do navegador do teste.
  */
-export const signUpByApi = async (request: APIRequestContext, baseURL: string, email = uniqueEmail()) => {
+export const signUpByApi = async (
+  request: APIRequestContext,
+  baseURL: string,
+  email = uniqueEmail(),
+  name = "Pessoa de Teste",
+) => {
   const response = await request.post("/api/auth/sign-up/email", {
-    data: { name: "Pessoa de Teste", email, password: PASSWORD },
+    data: { name, email, password: PASSWORD },
     headers: { origin: baseURL },
   });
   expect(response.ok(), await response.text()).toBe(true);

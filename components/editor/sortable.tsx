@@ -113,7 +113,7 @@ export const SortableItem = ({
       type="button"
       ref={setActivatorNodeRef}
       aria-label={handleLabel}
-      className="text-muted hover:bg-accent-soft hover:text-accent-deep inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg transition-colors active:cursor-grabbing"
+      className="text-muted hover:bg-sunken hover:text-ink inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg transition-colors active:cursor-grabbing"
       {...attributes}
       {...listeners}
     >
