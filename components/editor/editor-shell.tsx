@@ -30,7 +30,8 @@ import { preparePdf } from "@/lib/pdf/prepare";
 import { profileSchema, type AppData, type Profile } from "@/lib/schema";
 import { onlyVisible } from "@/lib/visibility";
 import { SECTIONS, sectionStatuses, type SectionId } from "@/lib/sections";
-import type { SaveState } from "@/hooks/use-profile-save";
+import type { Conflict, SaveState } from "@/hooks/use-profile-save";
+import { paths } from "@/lib/paths";
 
 // pdfjs e react-pdf só no navegador, e fora do bundle inicial.
 const PdfPreview = dynamic(() => import("@/components/preview/pdf-preview").then((m) => m.PdfPreview), {
@@ -48,6 +49,9 @@ const STATE_TEXT: Record<SaveState | "loading", string> = {
   saved: "Salvo na sua conta",
   error: "Não foi possível salvar",
   conflict: "Não salvo",
+  unauthorized: "Sessão expirada",
+  account_changed: "Outra conta entrou",
+  invalid: "Não foi possível salvar",
 };
 
 const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
@@ -64,8 +68,16 @@ type Props = {
   initialData: AppData;
   state: SaveState;
   onChange: (data: AppData) => void;
-  /** Depois de um conflito, recarrega o currículo salvo. */
+  /** Recarrega a página (outra conta entrou neste navegador). */
   onReload?: () => void;
+  /** Volta a salvar depois de entrar de novo. */
+  onRetry?: () => void;
+  /** O que está salvo, quando outra aba ou aparelho salvou antes desta. */
+  conflict?: Conflict | null;
+  /** Conflito: usa o salvo (devolve o perfil para o formulário mostrar). */
+  onAcceptSaved?: () => Profile | null;
+  /** Conflito: grava o desta aba por cima do salvo. */
+  onKeepMine?: () => void;
   /** Abaixo do formulário (a conta, com sair e excluir). */
   footer?: React.ReactNode;
 };
@@ -75,6 +87,10 @@ export const EditorShell = ({
   state,
   onChange,
   onReload = () => window.location.reload(),
+  onRetry = () => {},
+  conflict = null,
+  onAcceptSaved = () => null,
+  onKeepMine = () => {},
   footer,
 }: Props) => {
   const form = useForm<Profile>({
@@ -203,9 +219,9 @@ export const EditorShell = ({
                 className={`size-[7px] rounded-full ${
                   shownState === "saved"
                     ? "bg-ok"
-                    : shownState === "error" || shownState === "conflict"
-                      ? "bg-warn-icon"
-                      : "bg-field animate-pulse"
+                    : shownState === "saving" || shownState === "loading"
+                      ? "bg-field animate-pulse"
+                      : "bg-warn-icon"
                 }`}
               />
               <span className="max-sm:sr-only">{STATE_TEXT[shownState]}</span>
@@ -234,19 +250,69 @@ export const EditorShell = ({
               )}
             </button>
           </div>
-          {state === "conflict" && (
+          {state === "conflict" && conflict && (
             <div
               role="alert"
               className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
             >
               <span className="flex items-center gap-1.5">
                 <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-                O currículo foi salvo em outra aba ou aparelho. Recarregue para continuar de onde ele parou.
+                O currículo foi salvo em outra aba ou aparelho. O que você digitou aqui ainda não foi salvo: escolha qual versão fica.
+              </span>
+              <button
+                type="button"
+                className={BUTTON.secondary}
+                onClick={() => {
+                  const saved = onAcceptSaved();
+                  if (saved) form.reset(saved);
+                }}
+              >
+                Usar o que foi salvo
+              </button>
+              <button type="button" className={BUTTON.secondary} onClick={onKeepMine}>
+                Manter o desta aba
+              </button>
+            </div>
+          )}
+          {state === "unauthorized" && (
+            <div
+              role="alert"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+                Sua sessão terminou. Entre de novo em outra aba e volte aqui: o que você digitou continua nesta.
+              </span>
+              <a className={BUTTON.secondary} href={paths.signIn} target="_blank" rel="noopener">
+                Entrar de novo
+              </a>
+              <button type="button" className={BUTTON.secondary} onClick={onRetry}>
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          {state === "account_changed" && (
+            <div
+              role="alert"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+                Outra conta entrou neste navegador. Recarregue para ver a conta atual; o que não foi salvo aqui se perde.
               </span>
               <button type="button" className={BUTTON.secondary} onClick={onReload}>
                 Recarregar
               </button>
             </div>
+          )}
+          {state === "invalid" && (
+            <p
+              role="alert"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
+            >
+              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+              Não foi possível salvar: o currículo passou do tamanho máximo ou tem um dado que não é aceito. Revise a última alteração.
+            </p>
           )}
           {state === "error" && (
             <p
@@ -293,7 +359,13 @@ export const EditorShell = ({
             noValidate
             aria-label="Editor do perfil"
           >
-            <ActiveSection />
+            {/* Durante um conflito ou com outra conta, o que se digita não seria salvo: a edição trava. */}
+            <fieldset
+              disabled={state === "conflict" || state === "account_changed"}
+              className="m-0 min-w-0 border-0 p-0"
+            >
+              <ActiveSection />
+            </fieldset>
             <div className="border-line mt-10 -mx-5 flex items-center justify-between gap-3 border-t px-5 pt-5 sm:-mx-8 sm:px-8 lg:-mx-9 lg:px-9">
               {previous ? (
                 <button

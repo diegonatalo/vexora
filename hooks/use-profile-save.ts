@@ -5,24 +5,42 @@ import { saveProfile } from "@/lib/data/actions";
 import type { SaveResult } from "@/lib/profile-input";
 import type { Profile } from "@/lib/schema";
 
-export type SaveState = "saving" | "saved" | "error" | "conflict";
+/**
+ * - `error`: falha inesperada (rede): a próxima edição tenta de novo.
+ * - `conflict`: outra aba ou aparelho salvou antes; a tela trava até a pessoa escolher.
+ * - `unauthorized`: a sessão acabou; é preciso entrar de novo.
+ * - `account_changed`: outra conta entrou neste navegador; é preciso recarregar.
+ * - `invalid`: o currículo não passou na validação do servidor (ex.: grande demais).
+ */
+export type SaveState = "saving" | "saved" | "error" | "conflict" | "unauthorized" | "account_changed" | "invalid";
 
 const SAVE_DELAY_MS = 600;
 
 type Save = (owner: string, profile: Profile, version: number) => Promise<SaveResult>;
 
+/** O que está salvo quando houve conflito, para a pessoa escolher. */
+export type Conflict = { profile: Profile; version: number };
+
+const same = (a: Profile, b: Profile) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * Salva o perfil na conta em segundo plano, com debounce e um salvamento por vez
- * (o próximo leva a versão que o anterior devolveu). Se outra aba ou aparelho
- * salvou antes, para de salvar e avisa (`conflict`): recarregar traz o mais novo.
+ * (o próximo leva a versão que o anterior devolveu). Se outra aba ou aparelho salvou
+ * antes, para de salvar e avisa (`conflict`) com o que está salvo; a pessoa escolhe
+ * entre usar o salvo (`acceptSaved`) ou manter o desta aba (`keepMine`), sem recarregar.
  * Enquanto houver algo não salvo, o navegador pergunta antes de fechar a aba.
  */
 export function useProfileSave(owner: string, initialVersion: number, save: Save = saveProfile) {
   const [state, setState] = useState<SaveState>("saved");
+  const [conflict, setConflict] = useState<Conflict | null>(null);
   const version = useRef(initialVersion);
   const pending = useRef<Profile | null>(null);
+  /** O último perfil cuja resposta se perdeu (a gravação pode ter acontecido). */
+  const unconfirmed = useRef<Profile | null>(null);
   const inFlight = useRef(false);
   const stopped = useRef(false);
+  /** Parado só até entrar de novo: o que se digita fica guardado para o `retry`. */
+  const holding = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /** Salva o pendente; o que chegar durante um salvamento vai logo depois, com a versão nova. */
@@ -31,6 +49,12 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
     timer.current = null;
     if (inFlight.current) return;
     inFlight.current = true;
+    const stop = (next: SaveState, profile: Profile) => {
+      stopped.current = true;
+      // o que não foi salvo continua pendente: o aviso ao fechar a aba segue valendo
+      pending.current = pending.current ?? profile;
+      setState(next);
+    };
     try {
       while (!stopped.current && pending.current) {
         const profile = pending.current;
@@ -40,17 +64,36 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
           result = await save(owner, profile, version.current);
         } catch {
           // guarda para tentar de novo na próxima edição
+          unconfirmed.current = profile;
           pending.current = pending.current ?? profile;
           setState("error");
           return;
         }
         if (result.status === "conflict") {
-          stopped.current = true;
-          // o que não foi salvo continua pendente: o aviso ao fechar a aba segue valendo
-          pending.current = pending.current ?? profile;
-          setState("conflict");
+          // A resposta anterior se perdeu, mas a gravação aconteceu: o "outro" salvamento
+          // foi desta própria aba. Segue com a versão do servidor, sem alarme.
+          if (unconfirmed.current && same(result.profile, unconfirmed.current)) {
+            unconfirmed.current = null;
+            version.current = result.version;
+            pending.current = pending.current ?? profile;
+            continue;
+          }
+          setConflict({ profile: result.profile, version: result.version });
+          stop("conflict", profile);
           return;
         }
+        if (result.status === "unauthorized" || result.status === "account_changed") {
+          holding.current = result.status === "unauthorized";
+          stop(result.status, profile);
+          return;
+        }
+        if (result.status === "invalid") {
+          // não para: a próxima edição (ex.: apagar o texto colado) tenta de novo
+          pending.current = pending.current ?? profile;
+          setState("invalid");
+          return;
+        }
+        unconfirmed.current = null;
         version.current = result.version;
       }
       if (!stopped.current) setState("saved");
@@ -61,7 +104,11 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
 
   const update = useCallback(
     (profile: Profile) => {
-      if (stopped.current) return;
+      if (stopped.current) {
+        // sem sessão a edição continua liberada: guarda a última para quando entrar de novo
+        if (holding.current) pending.current = profile;
+        return;
+      }
       pending.current = profile;
       setState("saving");
       if (timer.current) clearTimeout(timer.current);
@@ -70,7 +117,39 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
     [flush],
   );
 
-  /** Depois de um conflito: descarta o que não deu para salvar e abre o mais novo. */
+  /**
+   * Conflito resolvido com o que está salvo: descarta o desta aba e devolve o perfil
+   * salvo para a tela mostrar. As próximas edições partem da versão do servidor.
+   */
+  const acceptSaved = useCallback((): Profile | null => {
+    if (!conflict) return null;
+    version.current = conflict.version;
+    pending.current = null;
+    stopped.current = false;
+    setConflict(null);
+    setState("saved");
+    return conflict.profile;
+  }, [conflict]);
+
+  /** Conflito resolvido com o desta aba: grava por cima do que está salvo, de propósito. */
+  const keepMine = useCallback(() => {
+    if (!conflict) return;
+    version.current = conflict.version;
+    stopped.current = false;
+    setConflict(null);
+    setState("saving");
+    void flush();
+  }, [conflict, flush]);
+
+  /** Volta a salvar o que ficou pendente (depois de entrar de novo em outra aba). */
+  const retry = useCallback(() => {
+    stopped.current = false;
+    holding.current = false;
+    setState("saving");
+    void flush();
+  }, [flush]);
+
+  /** Recarrega a página (outra conta entrou neste navegador). */
   const reload = useCallback(() => {
     pending.current = null;
     window.location.reload();
@@ -90,5 +169,5 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
     };
   }, []);
 
-  return { state, update, reload };
+  return { state, update, reload, retry, conflict, acceptSaved, keepMine };
 }

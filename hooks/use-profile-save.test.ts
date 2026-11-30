@@ -60,8 +60,8 @@ describe("useProfileSave", () => {
     expect(result.current.state).toBe("saved");
   });
 
-  it("em conflito, avisa e para de salvar", async () => {
-    save.mockResolvedValueOnce({ status: "conflict" });
+  it("em conflito, avisa com o que está salvo e para de salvar", async () => {
+    save.mockResolvedValueOnce({ status: "conflict", version: 7, profile: profile("Da outra aba") });
     const { result } = setup();
     act(() => result.current.update(profile("A")));
     await wait(600);
@@ -71,6 +71,79 @@ describe("useProfileSave", () => {
     await wait(600);
     expect(save).toHaveBeenCalledTimes(1);
     expect(result.current.state).toBe("conflict");
+    expect(result.current.conflict).toEqual({ version: 7, profile: profile("Da outra aba") });
+  });
+
+  it("conflito: usar o salvo devolve o perfil salvo e volta a salvar a partir da versão dele", async () => {
+    save.mockResolvedValueOnce({ status: "conflict", version: 7, profile: profile("Da outra aba") });
+    const { result } = setup();
+    act(() => result.current.update(profile("Desta aba")));
+    await wait(600);
+    let shown: Profile | null = null;
+    act(() => {
+      shown = result.current.acceptSaved();
+    });
+    expect(shown).toEqual(profile("Da outra aba"));
+    expect(result.current.state).toBe("saved");
+    expect(result.current.conflict).toBeNull();
+
+    act(() => result.current.update(profile("Da outra aba, editado")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("Da outra aba, editado"), 7);
+  });
+
+  it("conflito: manter o desta aba grava por cima, com a versão do salvo", async () => {
+    save.mockResolvedValueOnce({ status: "conflict", version: 7, profile: profile("Da outra aba") });
+    const { result } = setup();
+    act(() => result.current.update(profile("Desta aba")));
+    await wait(600);
+    await act(async () => result.current.keepMine());
+    expect(save).toHaveBeenLastCalledWith("ana", profile("Desta aba"), 7);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("resposta perdida não vira falso conflito: segue com a versão do servidor", async () => {
+    // a gravação aconteceu, mas a resposta não chegou
+    save.mockRejectedValueOnce(new Error("timeout"));
+    save.mockResolvedValueOnce({ status: "conflict", version: 4, profile: profile("A") });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("error");
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("AB"), 4);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("sessão expirada e outra conta param e dizem o motivo; tentar de novo retoma", async () => {
+    save.mockResolvedValueOnce({ status: "unauthorized" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("unauthorized");
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.retry());
+    expect(save).toHaveBeenLastCalledWith("ana", profile("AB"), 3);
+    expect(result.current.state).toBe("saved");
+
+    save.mockResolvedValueOnce({ status: "account_changed" });
+    act(() => result.current.update(profile("ABC")));
+    await wait(600);
+    expect(result.current.state).toBe("account_changed");
+  });
+
+  it("dado inválido avisa e tenta de novo na próxima edição", async () => {
+    save.mockResolvedValueOnce({ status: "invalid" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("invalid");
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(result.current.state).toBe("saved");
   });
 
   it("se falhar, mostra o erro e tenta de novo na próxima edição", async () => {
@@ -101,11 +174,11 @@ describe("useProfileSave", () => {
   });
 });
 
-describe("useProfileSave: recarregar depois do conflito", () => {
+describe("useProfileSave: recarregar quando outra conta entrou", () => {
   it("descarta o pendente para o navegador não perguntar e recarrega", async () => {
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, reload });
-    save.mockResolvedValueOnce({ status: "conflict" });
+    save.mockResolvedValueOnce({ status: "account_changed" });
     const { result } = setup();
     act(() => result.current.update(profile("A")));
     await wait(600);

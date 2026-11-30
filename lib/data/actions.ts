@@ -16,28 +16,32 @@ import { getCurrentUser } from "@/lib/session";
  * em vez de gravar o currículo de uma pessoa na conta da outra.
  */
 
-async function requireUserId(owner: unknown) {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Sessão expirada. Entre de novo.");
-  if (user.id !== owner) throw new Error("Outra conta entrou neste navegador.");
-  return user.id;
-}
-
 /**
  * Grava o perfil inteiro se ninguém salvou depois da versão que a tela tem.
- * Se outra aba ou aparelho salvou antes, devolve `conflict` e não grava nada:
- * a tela antiga nunca apaga o que foi salvo em outro lugar.
+ * Se outra aba ou aparelho salvou antes, não grava nada e devolve `conflict` com o
+ * que está salvo: a tela antiga nunca apaga o que foi salvo em outro lugar, e a
+ * pessoa decide entre o salvo e o desta aba sem perder o que digitou.
  */
 export async function saveProfile(owner: unknown, input: unknown, baseVersion: unknown): Promise<SaveResult> {
-  const userId = await requireUserId(owner);
+  const user = await getCurrentUser();
+  if (!user) return { status: "unauthorized" };
+  if (user.id !== owner) return { status: "account_changed" };
+  const userId = user.id;
   const profile = parseProfileInput(input);
   const version = parseVersion(baseVersion);
-  if (!profile || version === null) throw new Error("Dados inválidos.");
+  if (!profile || version === null) return { status: "invalid" };
 
   const [row] = await db
     .update(profiles)
     .set({ data: profile, version: sql`${profiles.version} + 1` })
     .where(and(eq(profiles.userId, userId), eq(profiles.id, profile.id), eq(profiles.version, version)))
     .returning({ version: profiles.version });
-  return row ? { status: "saved", version: row.version } : { status: "conflict" };
+  if (row) return { status: "saved", version: row.version };
+
+  const [current] = await db
+    .select({ version: profiles.version, data: profiles.data })
+    .from(profiles)
+    .where(and(eq(profiles.userId, userId), eq(profiles.id, profile.id)));
+  // Sem a linha deste perfil na conta, o que chegou não é um currículo desta pessoa.
+  return current ? { status: "conflict", version: current.version, profile: current.data } : { status: "invalid" };
 }
