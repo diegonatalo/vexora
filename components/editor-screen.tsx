@@ -12,7 +12,7 @@ type Props = { account: Account; initial: SavedProfile };
 
 /** O editor do currículo: abre com o perfil da conta e salva enquanto a pessoa edita. */
 export const EditorScreen = ({ account, initial }: Props) => {
-  const { state, update, reload } = useProfileSave(account.id, initial.version);
+  const { state, update, reload, retry, conflict, acceptSaved, keepMine } = useProfileSave(account.id, initial.version);
   // Estável entre renderizações: o editor se inscreve no formulário com ela.
   const onChange = useCallback(({ profile }: AppData) => update(profile), [update]);
   return (
@@ -21,6 +21,10 @@ export const EditorScreen = ({ account, initial }: Props) => {
       state={state}
       onChange={onChange}
       onReload={reload}
+      onRetry={retry}
+      conflict={conflict}
+      onAcceptSaved={acceptSaved}
+      onKeepMine={keepMine}
       footer={<AccountCard account={account} />}
     />
   );

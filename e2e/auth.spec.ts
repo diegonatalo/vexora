@@ -111,6 +111,30 @@ test("duas abas: a aba antiga não apaga o que a outra salvou", async ({ page, b
   await page.getByLabel("Nome completo").fill("Aba antiga");
   await expect(page.getByRole("status").filter({ hasText: "Não salvo" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toBeVisible();
-  await page.getByRole("button", { name: "Recarregar" }).click();
+  // Enquanto a pessoa não escolhe, a edição fica travada (o que digitasse não seria salvo).
+  await expect(page.getByLabel("Nome completo")).toBeDisabled();
+  await page.getByRole("button", { name: "Usar o que foi salvo" }).click();
   await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  await expect(page.getByLabel("Nome completo")).toBeEnabled();
+  await page.getByLabel("Nome completo").fill("Salvo na outra aba e editado aqui");
+  await saved(page);
+  await page.reload();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba e editado aqui");
+});
+
+test("duas abas: manter o desta aba grava por cima, de propósito", async ({ page, baseURL }) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  const other = await page.context().newPage();
+  await openEditor(other);
+
+  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await saved(other);
+
+  await page.getByLabel("Nome completo").fill("Aba antiga");
+  await expect(page.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toBeVisible();
+  await page.getByRole("button", { name: "Manter o desta aba" }).click();
+  await saved(page);
+  await other.reload();
+  await expect(other.getByLabel("Nome completo")).toHaveValue("Aba antiga");
 });

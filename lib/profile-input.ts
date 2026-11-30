@@ -4,8 +4,18 @@ import { sanitize } from "@/lib/sanitize";
 /** O perfil salvo e a versão dele, que a tela manda de volta ao salvar. */
 export type SavedProfile = { profile: Profile; version: number };
 
-/** Resposta de um salvamento: a versão nova, ou conflito com um salvamento mais novo. */
-export type SaveResult = { status: "saved"; version: number } | { status: "conflict" };
+/**
+ * Resposta de um salvamento. Os casos esperados voltam como resultado (não como erro),
+ * para a tela mostrar a saída certa: no conflito vem o que está salvo, para a pessoa
+ * escolher sem perder o que digitou; sessão expirada, outra conta e dado inválido têm
+ * cada um a sua mensagem. Só falha inesperada (rede, banco) chega como exceção.
+ */
+export type SaveResult =
+  | { status: "saved"; version: number }
+  | { status: "conflict"; version: number; profile: Profile }
+  | { status: "unauthorized" }
+  | { status: "account_changed" }
+  | { status: "invalid" };
 
 /**
  * O perfil que chegou do navegador, pronto para gravar, ou `null` se não serve.
