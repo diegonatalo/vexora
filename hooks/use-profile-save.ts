@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveProfile } from "@/lib/data/actions";
-import type { SaveResult } from "@/lib/profile-input";
+import { checkProfileVersion, saveProfile } from "@/lib/data/actions";
+import type { SaveResult, VersionCheck } from "@/lib/profile-input";
 import type { Profile } from "@/lib/schema";
 
 /**
@@ -17,6 +17,10 @@ export type SaveState = "saving" | "saved" | "error" | "conflict" | "unauthorize
 const SAVE_DELAY_MS = 600;
 
 type Save = (owner: string, profile: Profile, version: number) => Promise<SaveResult>;
+type Check = (owner: string, version: number) => Promise<VersionCheck>;
+
+/** Intervalo mínimo entre duas conferências (foco e visibilidade costumam vir juntos). */
+const CHECK_INTERVAL_MS = 2000;
 
 /** O que está salvo quando houve conflito, para a pessoa escolher. */
 export type Conflict = { profile: Profile; version: number };
@@ -29,10 +33,20 @@ const same = (a: Profile, b: Profile) => JSON.stringify(a) === JSON.stringify(b)
  * antes, para de salvar e avisa (`conflict`) com o que está salvo; a pessoa escolhe
  * entre usar o salvo (`acceptSaved`) ou manter o desta aba (`keepMine`), sem recarregar.
  * Enquanto houver algo não salvo, o navegador pergunta antes de fechar a aba.
+ *
+ * Ao voltar ao primeiro plano (foco ou aba visível) sem nada pendente, confere a versão
+ * no servidor; se outra aba ou aparelho salvou depois, avisa (`outdated`) antes de a
+ * pessoa editar, e `loadSaved` traz o que está salvo.
  */
-export function useProfileSave(owner: string, initialVersion: number, save: Save = saveProfile) {
+export function useProfileSave(
+  owner: string,
+  initialVersion: number,
+  save: Save = saveProfile,
+  check: Check = checkProfileVersion,
+) {
   const [state, setState] = useState<SaveState>("saved");
   const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [outdated, setOutdated] = useState<Conflict | null>(null);
   const version = useRef(initialVersion);
   const pending = useRef<Profile | null>(null);
   /** O último perfil cuja resposta se perdeu (a gravação pode ter acontecido). */
@@ -78,6 +92,7 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
             pending.current = pending.current ?? profile;
             continue;
           }
+          setOutdated(null);
           setConflict({ profile: result.profile, version: result.version });
           stop("conflict", profile);
           return;
@@ -149,6 +164,21 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
     void flush();
   }, [flush]);
 
+  /**
+   * A tela ficou para trás (outra aba ou aparelho salvou): troca pelo que está salvo,
+   * descartando o que ainda não foi salvo aqui, e devolve o perfil para a tela mostrar.
+   */
+  const loadSaved = useCallback((): Profile | null => {
+    if (!outdated) return null;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    version.current = outdated.version;
+    pending.current = null;
+    setOutdated(null);
+    setState("saved");
+    return outdated.profile;
+  }, [outdated]);
+
   /** Recarrega a página (outra conta entrou neste navegador). */
   const reload = useCallback(() => {
     pending.current = null;
@@ -169,5 +199,44 @@ export function useProfileSave(owner: string, initialVersion: number, save: Save
     };
   }, []);
 
-  return { state, update, reload, retry, conflict, acceptSaved, keepMine };
+  // Ao voltar à aba: uma consulta pequena, que só traz o currículo se ele mudou.
+  useEffect(() => {
+    let checking = false;
+    let lastCheck = -Infinity;
+    const idle = () => !stopped.current && !inFlight.current && !pending.current && !timer.current;
+    const onReturn = async () => {
+      if (document.visibilityState !== "visible" || checking || !idle()) return;
+      const now = Date.now();
+      if (now - lastCheck < CHECK_INTERVAL_MS) return;
+      lastCheck = now;
+      checking = true;
+      const base = version.current;
+      let result: VersionCheck;
+      try {
+        result = await check(owner, base);
+      } catch {
+        return; // sem rede: o próximo salvamento confere de qualquer jeito
+      } finally {
+        checking = false;
+      }
+      // a pessoa começou a editar ou salvou enquanto isso: o salvamento cuida do resto
+      if (!idle() || version.current !== base) return;
+      if (result.status === "newer" && result.version > base) {
+        setOutdated({ profile: result.profile, version: result.version });
+      } else if (result.status === "unauthorized" || result.status === "account_changed") {
+        stopped.current = true;
+        holding.current = result.status === "unauthorized";
+        setState(result.status);
+      }
+    };
+    const onReturnEvent = () => void onReturn();
+    window.addEventListener("focus", onReturnEvent);
+    document.addEventListener("visibilitychange", onReturnEvent);
+    return () => {
+      window.removeEventListener("focus", onReturnEvent);
+      document.removeEventListener("visibilitychange", onReturnEvent);
+    };
+  }, [owner, check]);
+
+  return { state, update, reload, retry, conflict, acceptSaved, keepMine, outdated, loadSaved };
 }

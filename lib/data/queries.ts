@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { parseProfileInput, type SavedProfile } from "@/lib/profile-input";
@@ -17,6 +17,19 @@ export async function loadProfile(userId: string): Promise<SavedProfile> {
   await db.insert(profiles).values({ userId, id: empty.id, data: empty }).onConflictDoNothing();
   const [created] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
   return toSaved(created);
+}
+
+/**
+ * O perfil salvo, só se a versão dele for maior que `version`. Quando a tela está em
+ * dia (o caso comum), a consulta não devolve linha nenhuma e nada do currículo trafega.
+ */
+export async function loadNewerProfile(userId: string, version: number): Promise<SavedProfile | null> {
+  const [found] = await db
+    .select()
+    .from(profiles)
+    .where(and(eq(profiles.userId, userId), gt(profiles.version, version)))
+    .limit(1);
+  return found ? toSaved(found) : null;
 }
 
 /** Um dado que deixou de bater com o schema volta consertado, ou vazio com o mesmo id. */

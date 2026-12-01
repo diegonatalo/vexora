@@ -78,6 +78,10 @@ type Props = {
   onAcceptSaved?: () => Profile | null;
   /** Conflito: grava o desta aba por cima do salvo. */
   onKeepMine?: () => void;
+  /** Outra aba ou aparelho salvou depois do que esta tela mostra (visto ao voltar a ela). */
+  outdated?: boolean;
+  /** Troca o que a tela mostra pelo que está salvo (devolve o perfil para o formulário). */
+  onLoadSaved?: () => Profile | null;
   /** Abaixo do formulário (a conta, com sair e excluir). */
   footer?: React.ReactNode;
 };
@@ -91,6 +95,8 @@ export const EditorShell = ({
   conflict = null,
   onAcceptSaved = () => null,
   onKeepMine = () => {},
+  outdated = false,
+  onLoadSaved = () => null,
   footer,
 }: Props) => {
   const form = useForm<Profile>({
@@ -271,6 +277,27 @@ export const EditorShell = ({
               </button>
               <button type="button" className={BUTTON.secondary} onClick={onKeepMine}>
                 Manter o desta aba
+              </button>
+            </div>
+          )}
+          {outdated && state !== "conflict" && (
+            <div
+              role="status"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+                O currículo foi alterado em outra aba ou aparelho. Esta tela mostra uma versão anterior.
+              </span>
+              <button
+                type="button"
+                className={BUTTON.secondary}
+                onClick={() => {
+                  const saved = onLoadSaved();
+                  if (saved) form.reset(saved);
+                }}
+              >
+                Carregar a versão salva
               </button>
             </div>
           )}

@@ -122,6 +122,27 @@ test("duas abas: a aba antiga não apaga o que a outra salvou", async ({ page, b
   await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba e editado aqui");
 });
 
+test("duas abas: ao voltar à aba antiga, ela avisa antes de a pessoa editar", async ({ page, baseURL }) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  const other = await page.context().newPage();
+  await openEditor(other);
+
+  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await saved(other);
+
+  // a pessoa volta para a aba antiga
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("status").filter({ hasText: "alterado em outra aba" })).toBeVisible();
+  await page.getByRole("button", { name: "Carregar a versão salva" }).click();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  await page.getByLabel("Nome completo").fill("Salvo na outra aba e editado aqui");
+  await saved(page);
+  await page.reload();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba e editado aqui");
+});
+
 test("duas abas: manter o desta aba grava por cima, de propósito", async ({ page, baseURL }) => {
   await signUpByApi(page.request, baseURL!);
   await openEditor(page);

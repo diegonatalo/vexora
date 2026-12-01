@@ -18,6 +18,17 @@ export type SaveResult =
   | { status: "invalid" };
 
 /**
+ * Resposta da conferência feita quando a aba volta ao primeiro plano: `current` se a
+ * versão da tela ainda é a salva; `newer` com o que está salvo se outra aba ou aparelho
+ * salvou depois. Sessão expirada e outra conta voltam como no salvamento.
+ */
+export type VersionCheck =
+  | { status: "current" }
+  | { status: "newer"; version: number; profile: Profile }
+  | { status: "unauthorized" }
+  | { status: "account_changed" };
+
+/**
  * O perfil que chegou do navegador, pronto para gravar, ou `null` se não serve.
  * Rascunhos são salvos enquanto a pessoa digita, então um campo pela metade
  * (data, e-mail) é esvaziado em vez de recusar tudo (lib/sanitize.ts).

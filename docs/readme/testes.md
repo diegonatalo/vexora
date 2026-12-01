@@ -4,7 +4,7 @@
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta (pela API do Better Auth, com o adaptador em memória), o salvamento em segundo plano, as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
+Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta (pela API do Better Auth, com o adaptador em memória), o salvamento em segundo plano (com a aba antiga avisada ao voltar a ela), a leitura e a gravação do currículo num Postgres de verdade (versão, conflito, primeira visita e isolamento entre contas; com `TEST_DATABASE_URL`, sempre no CI), as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 

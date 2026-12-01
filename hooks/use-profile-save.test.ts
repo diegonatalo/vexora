@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/data/actions", () => ({ saveProfile: vi.fn() }));
+vi.mock("@/lib/data/actions", () => ({ saveProfile: vi.fn(), checkProfileVersion: vi.fn() }));
 
 import { useProfileSave } from "@/hooks/use-profile-save";
-import type { SaveResult } from "@/lib/profile-input";
+import type { SaveResult, VersionCheck } from "@/lib/profile-input";
 import type { Profile } from "@/lib/schema";
 
 const profile = (fullName: string) => ({ id: "p1", fullName }) as Profile;
@@ -189,5 +189,83 @@ describe("useProfileSave: recarregar quando outra conta entrou", () => {
     expect(event.defaultPrevented).toBe(false);
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("useProfileSave: conferir a versão ao voltar à aba", () => {
+  let check: ReturnType<typeof vi.fn<(owner: string, version: number) => Promise<VersionCheck>>>;
+  beforeEach(() => {
+    check = vi.fn(async () => ({ status: "current" as const }));
+  });
+  const setupWithCheck = () => renderHook(() => useProfileSave("ana", 3, save, check));
+  const comeBack = () => act(async () => window.dispatchEvent(new Event("focus")));
+
+  it("em dia, não avisa nada", async () => {
+    const { result } = setupWithCheck();
+    await comeBack();
+    expect(check).toHaveBeenCalledWith("ana", 3);
+    expect(result.current.outdated).toBeNull();
+  });
+
+  it("salvo em outro lugar: avisa, e carregar traz o salvo e segue com a versão nova", async () => {
+    check.mockResolvedValueOnce({ status: "newer", version: 7, profile: profile("Outra aba") });
+    const { result } = setupWithCheck();
+    await comeBack();
+    expect(result.current.outdated).toEqual({ version: 7, profile: profile("Outra aba") });
+
+    let loaded: Profile | null = null;
+    act(() => {
+      loaded = result.current.loadSaved();
+    });
+    expect(loaded).toEqual(profile("Outra aba"));
+    expect(result.current.outdated).toBeNull();
+
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("B"), 7);
+  });
+
+  it("não confere com uma edição pendente: o salvamento é que confere", async () => {
+    const { result } = setupWithCheck();
+    act(() => result.current.update(profile("A")));
+    await comeBack();
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it("foco e visibilidade juntos fazem uma conferência só", async () => {
+    setupWithCheck();
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(check).toHaveBeenCalledTimes(1);
+    await wait(2000);
+    await comeBack();
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignora a resposta se a pessoa começou a editar enquanto isso", async () => {
+    let answer: (r: VersionCheck) => void = () => {};
+    check.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const { result } = setupWithCheck();
+    await comeBack();
+    act(() => result.current.update(profile("A")));
+    await act(async () => answer({ status: "newer", version: 7, profile: profile("Outra aba") }));
+    expect(result.current.outdated).toBeNull();
+  });
+
+  it("sessão encerrada: avisa já, sem esperar a próxima edição", async () => {
+    check.mockResolvedValueOnce({ status: "unauthorized" });
+    const { result } = setupWithCheck();
+    await comeBack();
+    expect(result.current.state).toBe("unauthorized");
+  });
+
+  it("sem rede, não muda nada", async () => {
+    check.mockRejectedValueOnce(new Error("offline"));
+    const { result } = setupWithCheck();
+    await comeBack();
+    expect(result.current.state).toBe("saved");
+    expect(result.current.outdated).toBeNull();
   });
 });
