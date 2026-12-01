@@ -31,6 +31,7 @@ Estão todas no [`.env.example`](.env.example).
 |---|---|
 | `DATABASE_URL` | Postgres (Neon). Em desenvolvimento, uma branch `dev` com um banco terminado em `_dev`: fora disso, `pnpm dev`, `db:migrate` e o E2E recusam o banco (`lib/dev-database.ts`). |
 | `DATABASE_URL_UNPOOLED` | A mesma, sem o pooler, usada pelas migrações. |
+| `TEST_DATABASE_URL` | Opcional: banco descartável para os testes de `lib/data` no Postgres (cada teste apaga as tabelas). Local, ou com nome terminado em `_dev_test`. Sem ela, esses testes são pulados no computador; no CI rodam sempre, no Postgres do `ci.yml`. |
 | `BETTER_AUTH_SECRET` | Assina os cookies de sessão. Um diferente por ambiente (`openssl rand -base64 32`). |
 | `BETTER_AUTH_URL` | Endereço local (`http://localhost:3000`). Na Vercel não precisa. |
 | `NEXT_PUBLIC_SITE_URL` | Opcional: endereço público usado no sitemap, no robots e nas imagens de compartilhamento. |
