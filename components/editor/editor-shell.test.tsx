@@ -423,3 +423,24 @@ describe("verificação ATS e espaço da página", () => {
     expect(screen.getByText("130% usado")).toBeInTheDocument();
   });
 });
+
+describe("aba desatualizada", () => {
+  it("avisa e, ao carregar, mostra o que está salvo", async () => {
+    const saved = { ...createEmptyProfile(), fullName: "Ana Salva" };
+    const onLoadSaved = vi.fn(() => saved);
+    const user = userEvent.setup();
+    render(
+      <EditorShell
+        initialData={{ profile: createEmptyProfile() }}
+        state="saved"
+        onChange={vi.fn()}
+        outdated
+        onLoadSaved={onLoadSaved}
+      />,
+    );
+    expect(screen.getByText(/alterado em outra aba ou aparelho/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Carregar a versão salva" }));
+    expect(onLoadSaved).toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Ana Salva");
+  });
+});

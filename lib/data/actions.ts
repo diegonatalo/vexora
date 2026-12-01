@@ -3,7 +3,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { parseProfileInput, parseVersion, type SaveResult } from "@/lib/profile-input";
+import { loadNewerProfile } from "@/lib/data/queries";
+import { parseProfileInput, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import { getCurrentUser } from "@/lib/session";
 
 /*
@@ -44,4 +45,18 @@ export async function saveProfile(owner: unknown, input: unknown, baseVersion: u
     .where(and(eq(profiles.userId, userId), eq(profiles.id, profile.id)));
   // Sem a linha deste perfil na conta, o que chegou não é um currículo desta pessoa.
   return current ? { status: "conflict", version: current.version, profile: current.data } : { status: "invalid" };
+}
+
+/**
+ * Confere se outra aba ou aparelho salvou depois da versão que a tela tem. A tela
+ * chama ao voltar ao primeiro plano, para avisar antes de a pessoa editar algo velho.
+ */
+export async function checkProfileVersion(owner: unknown, baseVersion: unknown): Promise<VersionCheck> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "unauthorized" };
+  if (user.id !== owner) return { status: "account_changed" };
+  const version = parseVersion(baseVersion);
+  if (version === null) return { status: "current" };
+  const newer = await loadNewerProfile(user.id, version);
+  return newer ? { status: "newer", ...newer } : { status: "current" };
 }
