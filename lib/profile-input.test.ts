@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProfileInput, parseVersion } from "@/lib/profile-input";
+import { parseProfileInput, parseVersion, sameProfile } from "@/lib/profile-input";
 import { LIMITS, createEmptyExperience, createEmptyProfile } from "@/lib/schema";
 
 describe("parseProfileInput", () => {
@@ -61,5 +61,25 @@ describe("parseVersion", () => {
     for (const bad of [0, -1, 1.5, "2", null, undefined, Number.NaN]) {
       expect(parseVersion(bad)).toBeNull();
     }
+  });
+});
+
+describe("sameProfile", () => {
+  it("ignora a ordem das chaves, como volta do jsonb do Postgres", () => {
+    const profile = { ...createEmptyProfile(), fullName: "Ana" };
+    const reordered = Object.fromEntries(Object.entries(profile).reverse());
+    expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(profile));
+    expect(sameProfile(reordered, profile)).toBe(true);
+  });
+
+  it("compara como o servidor grava: textos aparados e campos pela metade esvaziados", () => {
+    const typed = { ...createEmptyProfile(), fullName: "Ana ", email: "ana@" };
+    const stored = { ...typed, fullName: "Ana", email: "" };
+    expect(sameProfile(stored, typed)).toBe(true);
+  });
+
+  it("perfis diferentes não são o mesmo", () => {
+    const profile = createEmptyProfile();
+    expect(sameProfile({ ...profile, fullName: "Ana" }, { ...profile, fullName: "Bia" })).toBe(false);
   });
 });

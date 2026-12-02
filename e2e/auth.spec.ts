@@ -159,3 +159,87 @@ test("duas abas: manter o desta aba grava por cima, de propósito", async ({ pag
   await other.reload();
   await expect(other.getByLabel("Nome completo")).toHaveValue("Aba antiga");
 });
+
+test("duas abas: usar o que foi salvo não grava de novo nem deixa a outra aba atrasada", async ({ page, baseURL }) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  const other = await page.context().newPage();
+  await openEditor(other);
+
+  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await saved(other);
+  await page.getByLabel("Nome completo").fill("Aba antiga");
+  await page.getByRole("button", { name: "Usar o que foi salvo" }).click();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  // passa a pausa do salvamento: se a troca contasse como edição, seria gravada agora
+  await page.waitForTimeout(1500);
+  await saved(page);
+
+  // a outra aba continua em dia: volta a ela sem aviso e salva sem conflito
+  await other.bringToFront();
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await other.getByLabel("Nome completo").fill("Editado de novo na outra aba");
+  await saved(other);
+  await expect(other.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toHaveCount(0);
+  await expect(other.getByRole("status").filter({ hasText: "alterado em outra aba" })).toHaveCount(0);
+});
+
+test("duas abas: carregar a versão salva não grava de novo nem deixa a outra aba atrasada", async ({
+  page,
+  baseURL,
+}) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  const other = await page.context().newPage();
+  await openEditor(other);
+
+  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await saved(other);
+
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByRole("button", { name: "Carregar a versão salva" }).click();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  await page.waitForTimeout(1500);
+  await saved(page);
+
+  await other.bringToFront();
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await other.getByLabel("Nome completo").fill("Editado de novo na outra aba");
+  await saved(other);
+  await expect(other.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toHaveCount(0);
+  await expect(other.getByRole("status").filter({ hasText: "alterado em outra aba" })).toHaveCount(0);
+});
+
+test("sair pelo logo logo depois de digitar salva a edição em vez de descartá-la", async ({ page, baseURL }) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  await page.getByLabel("Nome completo").fill("Digitado antes de sair");
+  // antes da pausa de 600 ms do salvamento
+  await page.getByRole("link", { name: "Vexora, página inicial" }).click();
+  await expect(page).toHaveURL("/");
+
+  await expect(async () => {
+    await page.goto("/app");
+    await expect(page.getByLabel("Nome completo")).toHaveValue("Digitado antes de sair", { timeout: 1000 });
+  }).toPass();
+});
+
+test("salvamento falhando com algo digitado: o logo pergunta antes de sair", async ({ page, baseURL }) => {
+  await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Nome completo").fill("Digitado sem conexão");
+  await expect(page.getByRole("status").filter({ hasText: "Não foi possível salvar" })).toBeVisible();
+
+  const logo = page.getByRole("link", { name: "Vexora, página inicial" });
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await logo.click();
+  await expect(page).toHaveURL("/app");
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Digitado sem conexão");
+
+  await page.context().setOffline(false);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await logo.click();
+  await expect(page).toHaveURL("/");
+});

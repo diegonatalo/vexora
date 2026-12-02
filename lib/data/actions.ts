@@ -3,7 +3,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { loadNewerProfile } from "@/lib/data/queries";
+import { loadNewerProfile, toSaved } from "@/lib/data/queries";
 import { parseProfileInput, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import { getCurrentUser } from "@/lib/session";
 
@@ -40,11 +40,11 @@ export async function saveProfile(owner: unknown, input: unknown, baseVersion: u
   if (row) return { status: "saved", version: row.version };
 
   const [current] = await db
-    .select({ version: profiles.version, data: profiles.data })
+    .select()
     .from(profiles)
     .where(and(eq(profiles.userId, userId), eq(profiles.id, profile.id)));
   // Sem a linha deste perfil na conta, o que chegou não é um currículo desta pessoa.
-  return current ? { status: "conflict", version: current.version, profile: current.data } : { status: "invalid" };
+  return current ? { status: "conflict", ...toSaved(current) } : { status: "invalid" };
 }
 
 /**
