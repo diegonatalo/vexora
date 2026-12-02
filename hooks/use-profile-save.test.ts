@@ -5,7 +5,7 @@ vi.mock("@/lib/data/actions", () => ({ saveProfile: vi.fn(), checkProfileVersion
 
 import { useProfileSave } from "@/hooks/use-profile-save";
 import type { SaveResult, VersionCheck } from "@/lib/profile-input";
-import type { Profile } from "@/lib/schema";
+import { createEmptyProfile, type Profile } from "@/lib/schema";
 
 const profile = (fullName: string) => ({ id: "p1", fullName }) as Profile;
 
@@ -171,6 +171,111 @@ describe("useProfileSave", () => {
     expect(close()).toBe(true);
     await wait(600);
     expect(close()).toBe(false);
+  });
+});
+
+describe("useProfileSave: resposta perdida com o perfil como volta do banco", () => {
+  it("reconhece o próprio salvamento mesmo com chaves em outra ordem e textos aparados", async () => {
+    const typed = { ...createEmptyProfile(), id: "p1", fullName: "Ana " };
+    // o jsonb devolve as chaves em outra ordem, e o servidor gravou o texto aparado
+    const stored = Object.fromEntries(Object.entries({ ...typed, fullName: "Ana" }).reverse()) as Profile;
+    save.mockRejectedValueOnce(new Error("timeout"));
+    save.mockResolvedValueOnce({ status: "conflict", version: 4, profile: stored });
+    const { result } = setup();
+    act(() => result.current.update(typed));
+    await wait(600);
+    act(() => result.current.update({ ...typed, fullName: "Ana B" }));
+    await wait(600);
+    expect(result.current.state).toBe("saved");
+    expect(result.current.conflict).toBeNull();
+    expect(save).toHaveBeenLastCalledWith("ana", { ...typed, fullName: "Ana B" }, 4);
+  });
+
+  it("resolvido o conflito, um perfil antigo não confirmado não esconde o próximo conflito", async () => {
+    save.mockRejectedValueOnce(new Error("timeout"));
+    save.mockResolvedValueOnce({ status: "conflict", version: 7, profile: profile("Outra aba") });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    expect(result.current.state).toBe("conflict");
+    act(() => void result.current.acceptSaved());
+
+    // outra aba volta a salvar exatamente "A": é conflito de verdade, não resposta perdida
+    save.mockResolvedValueOnce({ status: "conflict", version: 8, profile: profile("A") });
+    act(() => result.current.update(profile("C")));
+    await wait(600);
+    expect(result.current.state).toBe("conflict");
+  });
+});
+
+describe("useProfileSave: sair do editor com edição pendente", () => {
+  const clickLink = (href: string) => {
+    const link = document.createElement("a");
+    link.href = href;
+    document.body.append(link);
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(event);
+    link.remove();
+    return event.defaultPrevented;
+  };
+
+  it("ao desmontar antes da pausa, salva na hora em vez de descartar", async () => {
+    const { result, unmount } = setup();
+    act(() => result.current.update(profile("A")));
+    unmount();
+    await act(async () => {});
+    expect(save).toHaveBeenCalledWith("ana", profile("A"), 3);
+  });
+
+  it("salvamento em andamento normal: o link sai sem perguntar", () => {
+    const confirm = vi.spyOn(window, "confirm");
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    expect(clickLink("/privacidade")).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it("sessão expirada com algo digitado: pergunta antes de sair por um link interno", async () => {
+    save.mockResolvedValueOnce({ status: "unauthorized" });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { result, unmount } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("unauthorized");
+
+    expect(clickLink("/privacidade")).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    // âncora da própria tela não pergunta
+    expect(clickLink("#conteudo")).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    confirm.mockReturnValue(true);
+    expect(clickLink("/privacidade")).toBe(false);
+    unmount();
+    // parado sem sessão: não tenta salvar ao sair
+    expect(save).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+
+  it("depois de uma falha de rede também pergunta; com tudo salvo, não", async () => {
+    save.mockRejectedValueOnce(new Error("offline"));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("error");
+    expect(clickLink("/privacidade")).toBe(true);
+
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(result.current.state).toBe("saved");
+    confirm.mockClear();
+    expect(clickLink("/privacidade")).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 });
 

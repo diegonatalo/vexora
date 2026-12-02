@@ -428,12 +428,13 @@ describe("aba desatualizada", () => {
   it("avisa e, ao carregar, mostra o que está salvo", async () => {
     const saved = { ...createEmptyProfile(), fullName: "Ana Salva" };
     const onLoadSaved = vi.fn(() => saved);
+    const onChange = vi.fn();
     const user = userEvent.setup();
     render(
       <EditorShell
         initialData={{ profile: createEmptyProfile() }}
         state="saved"
-        onChange={vi.fn()}
+        onChange={onChange}
         outdated
         onLoadSaved={onLoadSaved}
       />,
@@ -442,5 +443,33 @@ describe("aba desatualizada", () => {
     await user.click(screen.getByRole("button", { name: "Carregar a versão salva" }));
     expect(onLoadSaved).toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Ana Salva");
+    // carregar o que já está salvo não é uma edição: nada a gravar de novo
+    expect(onChange).not.toHaveBeenCalled();
+
+    // a próxima edição da pessoa volta a ser avisada
+    await user.type(screen.getByRole("textbox", { name: "Nome completo" }), "!");
+    expect(onChange).toHaveBeenLastCalledWith({ profile: expect.objectContaining({ fullName: "Ana Salva!" }) });
+  });
+});
+
+describe("conflito", () => {
+  it("usar o que foi salvo mostra o salvo sem pedir para gravá-lo de novo", async () => {
+    const saved = { ...createEmptyProfile(), fullName: "Da outra aba" };
+    const onAcceptSaved = vi.fn(() => saved);
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EditorShell
+        initialData={{ profile: createEmptyProfile() }}
+        state="conflict"
+        conflict={{ profile: saved, version: 7 }}
+        onChange={onChange}
+        onAcceptSaved={onAcceptSaved}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Usar o que foi salvo" }));
+    expect(onAcceptSaved).toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Da outra aba");
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

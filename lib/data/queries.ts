@@ -32,8 +32,12 @@ export async function loadNewerProfile(userId: string, version: number): Promise
   return found ? toSaved(found) : null;
 }
 
-/** Um dado que deixou de bater com o schema volta consertado, ou vazio com o mesmo id. */
-function toSaved(row: typeof profiles.$inferSelect): SavedProfile {
+/**
+ * Um dado que deixou de bater com o schema volta consertado, ou vazio com o mesmo id.
+ * Sempre passa pelo schema: o `jsonb` não guarda a ordem das chaves, e a tela compara
+ * o que volta com o que mandou (resposta perdida, `sameProfile`).
+ */
+export function toSaved(row: typeof profiles.$inferSelect): SavedProfile {
   const profile = parseProfileInput(row.data) ?? { ...createEmptyProfile(), id: row.id };
   return { profile: { ...profile, id: row.id }, version: row.version };
 }

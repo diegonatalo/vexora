@@ -112,11 +112,17 @@ export const EditorShell = ({
   // formulário começar a avisar as mudanças, o que se digita não seria salvo: o
   // topo diz "Carregando…" (e os testes esperam por ele).
   const listeningRef = useRef(false);
+  // Trocar o formulário pelo que já está salvo não é uma edição: sem isso, o `reset`
+  // avisaria a mudança e o mesmo conteúdo seria gravado de novo com versão nova,
+  // deixando a outra aba atrasada (e o aviso voltaria nela).
+  const loadingSavedRef = useRef(false);
   const subscribeForm = useCallback(
     (notify: () => void) => {
       const unsubscribe = form.subscribe({
         formState: { values: true },
-        callback: ({ values }) => onChange({ profile: values }),
+        callback: ({ values }) => {
+          if (!loadingSavedRef.current) onChange({ profile: values });
+        },
       });
       listeningRef.current = true;
       notify();
@@ -127,6 +133,15 @@ export const EditorShell = ({
     },
     [form, onChange],
   );
+  const showSaved = (profile: Profile | null) => {
+    if (!profile) return;
+    loadingSavedRef.current = true;
+    try {
+      form.reset(profile);
+    } finally {
+      loadingSavedRef.current = false;
+    }
+  };
   const listening = useSyncExternalStore(subscribeForm, () => listeningRef.current, () => false);
   const shownState = listening ? state : "loading";
 
@@ -268,10 +283,7 @@ export const EditorShell = ({
               <button
                 type="button"
                 className={BUTTON.secondary}
-                onClick={() => {
-                  const saved = onAcceptSaved();
-                  if (saved) form.reset(saved);
-                }}
+                onClick={() => showSaved(onAcceptSaved())}
               >
                 Usar o que foi salvo
               </button>
@@ -292,10 +304,7 @@ export const EditorShell = ({
               <button
                 type="button"
                 className={BUTTON.secondary}
-                onClick={() => {
-                  const saved = onLoadSaved();
-                  if (saved) form.reset(saved);
-                }}
+                onClick={() => showSaved(onLoadSaved())}
               >
                 Carregar a versão salva
               </button>

@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertDevDatabase } from "@/lib/dev-database";
+import { sameProfile } from "@/lib/profile-input";
 import { createEmptyProfile, type Profile } from "@/lib/schema";
 import type { Account } from "@/types/account";
 
@@ -101,6 +102,25 @@ describe.skipIf(!url || sameAsApp)("dados do currículo no Postgres", () => {
       const result = await saveProfile(ana.id, named(profile, "Aba antiga"), version);
       expect(result).toMatchObject({ status: "conflict", version: 2, profile: { fullName: "Outra aba" } });
       expect((await rowOf(ana.id)).data.fullName).toBe("Outra aba");
+    });
+
+    it("resposta perdida: o conflito devolve o perfil que a própria aba gravou, reconhecível por ela", async () => {
+      const { profile, version } = await loadProfile(ana.id);
+      // como o formulário guarda: texto com espaço no fim e e-mail pela metade
+      const typed = { ...profile, fullName: "Ana Souza ", email: "ana@" };
+      expect(await saveProfile(ana.id, typed, version)).toEqual({ status: "saved", version: 2 });
+
+      // a resposta se perdeu: a aba tenta de novo com a versão antiga
+      const result = await saveProfile(ana.id, typed, version);
+      if (result.status !== "conflict") throw new Error(`esperava conflito, veio ${result.status}`);
+      expect(result.version).toBe(2);
+      // o jsonb não guarda a ordem das chaves e o servidor gravou o texto aparado:
+      // comparar o JSON cru nunca casaria; a comparação da tela casa
+      expect(JSON.stringify(result.profile)).not.toBe(JSON.stringify(typed));
+      expect(sameProfile(result.profile, typed)).toBe(true);
+      expect(sameProfile(result.profile, { ...typed, fullName: "Outra" })).toBe(false);
+      // e volta na ordem do schema, como o loadProfile
+      expect(Object.keys(result.profile)).toEqual(Object.keys((await loadProfile(ana.id)).profile));
     });
 
     it("outra conta não toca no currículo, nem com o id e a versão dele", async () => {

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkProfileVersion, saveProfile } from "@/lib/data/actions";
-import type { SaveResult, VersionCheck } from "@/lib/profile-input";
+import { leavesScreen } from "@/lib/leave-link";
+import { sameProfile, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import type { Profile } from "@/lib/schema";
 
 /**
@@ -25,14 +26,18 @@ const CHECK_INTERVAL_MS = 2000;
 /** O que está salvo quando houve conflito, para a pessoa escolher. */
 export type Conflict = { profile: Profile; version: number };
 
-const same = (a: Profile, b: Profile) => JSON.stringify(a) === JSON.stringify(b);
+/** Pergunta ao sair do editor por um link enquanto há algo que não pôde ser salvo. */
+export const LEAVE_WARNING =
+  "O que você digitou ainda não foi salvo na sua conta e será perdido se sair desta tela. Sair mesmo assim?";
 
 /**
  * Salva o perfil na conta em segundo plano, com debounce e um salvamento por vez
  * (o próximo leva a versão que o anterior devolveu). Se outra aba ou aparelho salvou
  * antes, para de salvar e avisa (`conflict`) com o que está salvo; a pessoa escolhe
  * entre usar o salvo (`acceptSaved`) ou manter o desta aba (`keepMine`), sem recarregar.
- * Enquanto houver algo não salvo, o navegador pergunta antes de fechar a aba.
+ * Enquanto houver algo não salvo, o navegador pergunta antes de fechar a aba. Ao sair
+ * do editor por um link interno (que não dispara o `beforeunload`), o pendente é salvo
+ * na hora; se o salvamento está parado ou falhou, pergunta antes de sair.
  *
  * Ao voltar ao primeiro plano (foco ou aba visível) sem nada pendente, confere a versão
  * no servidor; se outra aba ou aparelho salvou depois, avisa (`outdated`) antes de a
@@ -55,6 +60,8 @@ export function useProfileSave(
   const stopped = useRef(false);
   /** Parado só até entrar de novo: o que se digita fica guardado para o `retry`. */
   const holding = useRef(false);
+  /** O último salvamento falhou (rede ou validação): o pendente pode não chegar ao servidor. */
+  const failed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /** Salva o pendente; o que chegar durante um salvamento vai logo depois, com a versão nova. */
@@ -80,13 +87,14 @@ export function useProfileSave(
           // guarda para tentar de novo na próxima edição
           unconfirmed.current = profile;
           pending.current = pending.current ?? profile;
+          failed.current = true;
           setState("error");
           return;
         }
         if (result.status === "conflict") {
           // A resposta anterior se perdeu, mas a gravação aconteceu: o "outro" salvamento
           // foi desta própria aba. Segue com a versão do servidor, sem alarme.
-          if (unconfirmed.current && same(result.profile, unconfirmed.current)) {
+          if (unconfirmed.current && sameProfile(result.profile, unconfirmed.current)) {
             unconfirmed.current = null;
             version.current = result.version;
             pending.current = pending.current ?? profile;
@@ -105,10 +113,12 @@ export function useProfileSave(
         if (result.status === "invalid") {
           // não para: a próxima edição (ex.: apagar o texto colado) tenta de novo
           pending.current = pending.current ?? profile;
+          failed.current = true;
           setState("invalid");
           return;
         }
         unconfirmed.current = null;
+        failed.current = false;
         version.current = result.version;
       }
       if (!stopped.current) setState("saved");
@@ -140,6 +150,7 @@ export function useProfileSave(
     if (!conflict) return null;
     version.current = conflict.version;
     pending.current = null;
+    unconfirmed.current = null;
     stopped.current = false;
     setConflict(null);
     setState("saved");
@@ -150,6 +161,7 @@ export function useProfileSave(
   const keepMine = useCallback(() => {
     if (!conflict) return;
     version.current = conflict.version;
+    unconfirmed.current = null;
     stopped.current = false;
     setConflict(null);
     setState("saving");
@@ -174,6 +186,7 @@ export function useProfileSave(
     timer.current = null;
     version.current = outdated.version;
     pending.current = null;
+    unconfirmed.current = null;
     setOutdated(null);
     setState("saved");
     return outdated.profile;
@@ -192,12 +205,37 @@ export function useProfileSave(
       // navegadores antigos só perguntam com returnValue preenchido
       event.returnValue = "";
     };
+    // Link interno (o logo, por exemplo) não dispara o `beforeunload`. Se o pendente
+    // não vai ser salvo ao sair (salvamento parado ou falhando), pergunta antes.
+    const guardLinks = (event: MouseEvent) => {
+      if (!pending.current || !(stopped.current || failed.current)) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link) return;
+      const leaving = leavesScreen({
+        href: link.getAttribute("href"),
+        target: link.target,
+        download: link.hasAttribute("download"),
+        button: event.button,
+        modified: event.metaKey || event.ctrlKey || event.shiftKey || event.altKey,
+        current: window.location.href,
+      });
+      if (leaving && !window.confirm(LEAVE_WARNING)) event.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
+    // na captura, antes do `onClick` do `next/link`, que respeita o `preventDefault`
+    document.addEventListener("click", guardLinks, true);
     return () => {
       window.removeEventListener("beforeunload", warn);
-      if (timer.current) clearTimeout(timer.current);
+      document.removeEventListener("click", guardLinks, true);
+      // Saiu do editor (ou a tela ficou escondida) com edição esperando a pausa:
+      // salva já, em vez de descartar. A Server Action segue depois de desmontar.
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      if (pending.current && !stopped.current) void flush();
     };
-  }, []);
+  }, [flush]);
 
   // Ao voltar à aba: uma consulta pequena, que só traz o currículo se ele mudou.
   useEffect(() => {

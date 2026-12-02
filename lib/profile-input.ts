@@ -49,3 +49,21 @@ export function parseProfileInput(input: unknown): Profile | null {
 export function parseVersion(input: unknown): number | null {
   return typeof input === "number" && Number.isSafeInteger(input) && input > 0 ? input : null;
 }
+
+/** JSON com as chaves dos objetos em ordem alfabética: a ordem em que chegaram não conta. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : inner,
+  );
+}
+
+/**
+ * Se dois perfis gravam o mesmo currículo. Compara como o servidor grava
+ * (`parseProfileInput`: textos aparados, campos pela metade esvaziados) e sem
+ * depender da ordem das chaves, que o `jsonb` do Postgres não preserva.
+ */
+export function sameProfile(a: unknown, b: unknown): boolean {
+  return stableJson(parseProfileInput(a) ?? a) === stableJson(parseProfileInput(b) ?? b);
+}
