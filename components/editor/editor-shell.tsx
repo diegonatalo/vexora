@@ -2,7 +2,7 @@
 
 import { BrandLink } from "@/components/landing/brand-link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtsCard } from "@/components/editor/ats-card";
@@ -104,6 +104,7 @@ export const EditorShell = ({
     defaultValues: initialData.profile,
     mode: "onTouched",
   });
+  const previewTitleId = useId();
   const [active, setActive] = useState<SectionId>("personal");
   // Em telas estreitas só um painel aparece por vez (editar ou pré-visualizar).
   const [panel, setPanel] = useState<"edit" | "preview">("edit");
@@ -450,8 +451,8 @@ export const EditorShell = ({
             fitted={prepared?.fitted ?? true}
             suggestions={suggestions}
           />
-          <section aria-labelledby="preview-title">
-            <h2 id="preview-title" className="sr-only">
+          <section aria-labelledby={previewTitleId}>
+            <h2 id={previewTitleId} className="sr-only">
               Pré-visualização do CV
             </h2>
             <PdfPreview

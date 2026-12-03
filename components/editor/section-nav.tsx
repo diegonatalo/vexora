@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Icon } from "@/components/ui/icons";
 import { KICKER } from "@/components/ui/styles";
 import { SECTIONS, type SectionId, type SectionStatus } from "@/lib/sections";
@@ -20,12 +21,13 @@ export const SectionNav = ({
   completedCount: number;
   onSelect: (id: SectionId) => void;
 }) => {
+  const titleId = useId();
   const total = SECTIONS.length;
   const pct = Math.round((completedCount / total) * 100);
   return (
-    <nav aria-labelledby="sections-title" className="lg:rounded-card lg:border-line lg:bg-surface lg:border lg:px-2.5 lg:pt-4 lg:pb-2.5">
+    <nav aria-labelledby={titleId} className="lg:rounded-card lg:border-line lg:bg-surface lg:border lg:px-2.5 lg:pt-4 lg:pb-2.5">
       <div className="mb-2.5 flex items-baseline justify-between px-0.5 lg:px-2">
-        <h2 id="sections-title" className={KICKER}>
+        <h2 id={titleId} className={KICKER}>
           Seções
         </h2>
         <span className="text-muted font-mono text-xs">

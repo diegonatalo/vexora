@@ -9,20 +9,20 @@ test("sem login, o editor manda para entrar e volta para ele depois", async ({ p
   await expect(page).toHaveURL("/entrar");
   await signIn(page, email);
   await expect(page).toHaveURL("/app");
-  await expect(page.getByLabel("Nome completo")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toBeVisible();
 });
 
 test("cria a conta pela tela, o currículo fica na conta e volta ao entrar de novo", async ({ page }) => {
   const email = uniqueEmail();
   await page.goto("/cadastro");
-  await page.getByLabel("Nome", { exact: true }).fill("Ana");
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Ana");
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page).toHaveURL("/app");
   await saved(page);
 
-  await page.getByLabel("Nome completo").fill("Ana Pereira");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Ana Pereira");
   await saved(page);
 
   await expect(page.getByRole("main").getByText(email)).toBeVisible();
@@ -33,7 +33,7 @@ test("cria a conta pela tela, o currículo fica na conta e volta ao entrar de no
 
   await signIn(page, email);
   await expect(page).toHaveURL("/app");
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Ana Pereira");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Ana Pereira");
 });
 
 test("senha errada mostra o erro e não entra", async ({ page, baseURL }) => {
@@ -49,8 +49,8 @@ test("não cria duas contas com o mesmo e-mail", async ({ page, baseURL }) => {
   const email = await signUpByApi(page.request, baseURL!);
   await page.context().clearCookies();
   await page.goto("/cadastro");
-  await page.getByLabel("Nome", { exact: true }).fill("Outra pessoa");
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Outra pessoa");
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
@@ -61,14 +61,14 @@ test("uma conta não vê o currículo de outra", async ({ browser, baseURL }) =>
   const anaPage = await ana.newPage();
   await signUpByApi(anaPage.request, baseURL!);
   await openEditor(anaPage);
-  await anaPage.getByLabel("Nome completo").fill("Só da Ana");
+  await anaPage.getByRole("textbox", { name: "Nome completo" }).fill("Só da Ana");
   await saved(anaPage);
 
   const bia = await browser.newContext({ baseURL });
   const biaPage = await bia.newPage();
   await signUpByApi(biaPage.request, baseURL!);
   await openEditor(biaPage);
-  await expect(biaPage.getByLabel("Nome completo")).toHaveValue("");
+  await expect(biaPage.getByRole("textbox", { name: "Nome completo" })).toHaveValue("");
 
   await ana.close();
   await bia.close();
@@ -105,21 +105,21 @@ test("duas abas: a aba antiga não apaga o que a outra salvou", async ({ page, b
   const other = await page.context().newPage();
   await openEditor(other);
 
-  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba");
   await saved(other);
 
-  await page.getByLabel("Nome completo").fill("Aba antiga");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Aba antiga");
   await expect(page.getByRole("status").filter({ hasText: "Não salvo" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toBeVisible();
   // Enquanto a pessoa não escolhe, a edição fica travada (o que digitasse não seria salvo).
-  await expect(page.getByLabel("Nome completo")).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toBeDisabled();
   await page.getByRole("button", { name: "Usar o que foi salvo" }).click();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
-  await expect(page.getByLabel("Nome completo")).toBeEnabled();
-  await page.getByLabel("Nome completo").fill("Salvo na outra aba e editado aqui");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toBeEnabled();
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba e editado aqui");
   await saved(page);
   await page.reload();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba e editado aqui");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba e editado aqui");
 });
 
 test("duas abas: ao voltar à aba antiga, ela avisa antes de a pessoa editar", async ({ page, baseURL }) => {
@@ -128,7 +128,7 @@ test("duas abas: ao voltar à aba antiga, ela avisa antes de a pessoa editar", a
   const other = await page.context().newPage();
   await openEditor(other);
 
-  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba");
   await saved(other);
 
   // a pessoa volta para a aba antiga
@@ -136,11 +136,11 @@ test("duas abas: ao voltar à aba antiga, ela avisa antes de a pessoa editar", a
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByRole("status").filter({ hasText: "alterado em outra aba" })).toBeVisible();
   await page.getByRole("button", { name: "Carregar a versão salva" }).click();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
-  await page.getByLabel("Nome completo").fill("Salvo na outra aba e editado aqui");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba e editado aqui");
   await saved(page);
   await page.reload();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba e editado aqui");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba e editado aqui");
 });
 
 test("duas abas: manter o desta aba grava por cima, de propósito", async ({ page, baseURL }) => {
@@ -149,15 +149,15 @@ test("duas abas: manter o desta aba grava por cima, de propósito", async ({ pag
   const other = await page.context().newPage();
   await openEditor(other);
 
-  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba");
   await saved(other);
 
-  await page.getByLabel("Nome completo").fill("Aba antiga");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Aba antiga");
   await expect(page.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toBeVisible();
   await page.getByRole("button", { name: "Manter o desta aba" }).click();
   await saved(page);
   await other.reload();
-  await expect(other.getByLabel("Nome completo")).toHaveValue("Aba antiga");
+  await expect(other.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Aba antiga");
 });
 
 test("duas abas: usar o que foi salvo não grava de novo nem deixa a outra aba atrasada", async ({ page, baseURL }) => {
@@ -166,11 +166,11 @@ test("duas abas: usar o que foi salvo não grava de novo nem deixa a outra aba a
   const other = await page.context().newPage();
   await openEditor(other);
 
-  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba");
   await saved(other);
-  await page.getByLabel("Nome completo").fill("Aba antiga");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Aba antiga");
   await page.getByRole("button", { name: "Usar o que foi salvo" }).click();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba");
   // passa a pausa do salvamento: se a troca contasse como edição, seria gravada agora
   await page.waitForTimeout(1500);
   await saved(page);
@@ -178,7 +178,7 @@ test("duas abas: usar o que foi salvo não grava de novo nem deixa a outra aba a
   // a outra aba continua em dia: volta a ela sem aviso e salva sem conflito
   await other.bringToFront();
   await other.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await other.getByLabel("Nome completo").fill("Editado de novo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Editado de novo na outra aba");
   await saved(other);
   await expect(other.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toHaveCount(0);
   await expect(other.getByRole("status").filter({ hasText: "alterado em outra aba" })).toHaveCount(0);
@@ -193,19 +193,19 @@ test("duas abas: carregar a versão salva não grava de novo nem deixa a outra a
   const other = await page.context().newPage();
   await openEditor(other);
 
-  await other.getByLabel("Nome completo").fill("Salvo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Salvo na outra aba");
   await saved(other);
 
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByRole("button", { name: "Carregar a versão salva" }).click();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Salvo na outra aba");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Salvo na outra aba");
   await page.waitForTimeout(1500);
   await saved(page);
 
   await other.bringToFront();
   await other.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await other.getByLabel("Nome completo").fill("Editado de novo na outra aba");
+  await other.getByRole("textbox", { name: "Nome completo" }).fill("Editado de novo na outra aba");
   await saved(other);
   await expect(other.getByRole("alert").filter({ hasText: "salvo em outra aba" })).toHaveCount(0);
   await expect(other.getByRole("status").filter({ hasText: "alterado em outra aba" })).toHaveCount(0);
@@ -214,14 +214,14 @@ test("duas abas: carregar a versão salva não grava de novo nem deixa a outra a
 test("sair pelo logo logo depois de digitar salva a edição em vez de descartá-la", async ({ page, baseURL }) => {
   await signUpByApi(page.request, baseURL!);
   await openEditor(page);
-  await page.getByLabel("Nome completo").fill("Digitado antes de sair");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Digitado antes de sair");
   // antes da pausa de 600 ms do salvamento
   await page.getByRole("link", { name: "Vexora, página inicial" }).click();
   await expect(page).toHaveURL("/");
 
   await expect(async () => {
     await page.goto("/app");
-    await expect(page.getByLabel("Nome completo")).toHaveValue("Digitado antes de sair", { timeout: 1000 });
+    await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Digitado antes de sair", { timeout: 1000 });
   }).toPass();
 });
 
@@ -229,14 +229,14 @@ test("salvamento falhando com algo digitado: o logo pergunta antes de sair", asy
   await signUpByApi(page.request, baseURL!);
   await openEditor(page);
   await page.context().setOffline(true);
-  await page.getByLabel("Nome completo").fill("Digitado sem conexão");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Digitado sem conexão");
   await expect(page.getByRole("status").filter({ hasText: "Não foi possível salvar" })).toBeVisible();
 
   const logo = page.getByRole("link", { name: "Vexora, página inicial" });
   page.once("dialog", (dialog) => void dialog.dismiss());
   await logo.click();
   await expect(page).toHaveURL("/app");
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Digitado sem conexão");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Digitado sem conexão");
 
   await page.context().setOffline(false);
   page.once("dialog", (dialog) => void dialog.accept());

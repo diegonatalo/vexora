@@ -3,13 +3,13 @@ import { expect, openEditor, saved, test } from "./fixtures";
 
 test("salva o perfil na conta e mantém depois de recarregar", async ({ page }) => {
   await openEditor(page);
-  await page.getByLabel("Nome completo").fill("Maria Souza");
-  await page.getByLabel("Cargo desejado").fill("Desenvolvedora Front-end");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Maria Souza");
+  await page.getByRole("textbox", { name: "Cargo desejado" }).fill("Desenvolvedora Front-end");
   await saved(page);
 
   await page.reload();
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Maria Souza");
-  await expect(page.getByLabel("Cargo desejado")).toHaveValue("Desenvolvedora Front-end");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Maria Souza");
+  await expect(page.getByRole("textbox", { name: "Cargo desejado" })).toHaveValue("Desenvolvedora Front-end");
 });
 
 test("sem nome, não deixa baixar o PDF", async ({ page }) => {
@@ -19,8 +19,8 @@ test("sem nome, não deixa baixar o PDF", async ({ page }) => {
 
 test("gera e baixa o PDF do currículo", async ({ page }, testInfo) => {
   await openEditor(page);
-  await page.getByLabel("Nome completo").fill("João da Silva");
-  await page.getByLabel("Cargo desejado").fill("Analista de Dados");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("João da Silva");
+  await page.getByRole("textbox", { name: "Cargo desejado" }).fill("Analista de Dados");
   await saved(page);
 
   const button = page.getByRole("button", { name: "Baixar PDF" });

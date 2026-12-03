@@ -46,13 +46,13 @@ export const saved = async (page: Page) => {
 /** Abre o editor e espera o currículo da conta carregar e a tela hidratar. */
 export const openEditor = async (page: Page) => {
   await page.goto("/app");
-  await expect(page.getByLabel("Nome completo")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toBeVisible();
   await saved(page);
 };
 
 /** Entra pela tela de login. */
 export const signIn = async (page: Page, email: string, password = PASSWORD) => {
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
 };

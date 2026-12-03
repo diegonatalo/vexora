@@ -1,16 +1,20 @@
+"use client";
+
+import { useId } from "react";
 import { Icon } from "@/components/ui/icons";
 import { CARD } from "@/components/ui/styles";
 import type { Check } from "@/lib/ats/checks";
 
 /** Cartão "Verificação ATS". `checagens` é null enquanto o PDF é gerado. */
 export const AtsCard = ({ checks }: { checks: Check[] | null }) => {
+  const titleId = useId();
   const ok = checks?.filter((c) => c.ok) ?? [];
   const failures = checks?.filter((c) => !c.ok) ?? [];
 
   return (
-    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby="ats-title">
+    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby={titleId}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="ats-title" className="text-[15px] font-semibold">
+        <h2 id={titleId} className="text-[15px] font-semibold">
           Verificação ATS
         </h2>
         {checks && (
