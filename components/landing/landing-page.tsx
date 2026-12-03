@@ -4,6 +4,7 @@ import { LandingHeader } from "@/components/landing/landing-header";
 import { GRID, SampleSheet } from "@/components/landing/sample-sheet";
 import { Screenshot } from "@/components/landing/screenshot";
 import { SiteFooter } from "@/components/site-footer";
+import { InPageLink } from "@/components/skip-link";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON, CARD, KICKER } from "@/components/ui/styles";
 import { ATS_CHECKS, FAQ, FEATURES, HERO, STEPS } from "@/lib/landing";
@@ -73,14 +74,14 @@ export const LandingPage = () => (
   <>
     <LandingHeader />
     <main id="conteudo" className="flex flex-1 flex-col">
-      <section className="border-line border-b" aria-labelledby="titulo">
+      <section className="border-line border-b" aria-label="Seu currículo passa pelo robô e chega no recrutador.">
         <div className={`${SECTION} grid items-center gap-12 py-12 sm:py-20 lg:grid-cols-[1.02fr_1fr] lg:gap-16 lg:py-24`}>
           <div className="flex flex-col gap-6">
             <p className={`${KICKER} border-line bg-surface inline-flex min-h-[30px] items-center gap-2 self-start rounded-full border px-3`}>
               <span aria-hidden="true" className="bg-ok size-1.5 rounded-full" />
               {HERO.kicker}
             </p>
-            <h1 id="titulo" className="text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-6xl lg:text-[68px]">
+            <h1 className="text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-6xl lg:text-[68px]">
               Seu currículo passa pelo robô e <span className="text-muted">chega no recrutador.</span>
             </h1>
             <p className="text-ink-2 max-w-[540px] text-[16.5px] leading-relaxed text-pretty sm:text-lg">
@@ -91,9 +92,9 @@ export const LandingPage = () => (
                 Criar meu currículo
                 <Icon name="arrow-right" size={17} />
               </Link>
-              <a href="#antes-depois" className={`${BUTTON.secondary} min-h-12 px-5 text-base`}>
+              <InPageLink href="#antes-depois" className={`${BUTTON.secondary} min-h-12 px-5 text-base`}>
                 Por que coluna única?
-              </a>
+              </InPageLink>
             </div>
             <p className="text-muted text-sm">{HERO.note}</p>
           </div>
@@ -126,9 +127,9 @@ export const LandingPage = () => (
         </div>
       </section>
 
-      <section id="antes-depois" className={`${SECTION} scroll-mt-20 py-20 sm:py-28`} aria-labelledby="titulo-antes">
+      <section id="antes-depois" className={`${SECTION} scroll-mt-20 py-20 sm:py-28`} aria-label="O robô lê o texto do PDF, não o desenho">
         <p className={KICKER}>01 · Antes e depois</p>
-        <h2 id="titulo-antes" className={`${H2} mt-3.5 max-w-2xl`}>
+        <h2 className={`${H2} mt-3.5 max-w-2xl`}>
           O robô lê o texto do PDF, não o desenho
         </h2>
         <p className="text-ink-2 mt-4 max-w-2xl text-[17px] leading-relaxed">
@@ -167,10 +168,10 @@ export const LandingPage = () => (
         </div>
       </section>
 
-      <section id="como" className="bg-stage border-line scroll-mt-20 border-y py-20 sm:py-28" aria-labelledby="titulo-como">
+      <section id="como" className="bg-stage border-line scroll-mt-20 border-y py-20 sm:py-28" aria-label="Três passos até o PDF">
         <div className={SECTION}>
           <p className={KICKER}>02 · Como funciona</p>
-          <h2 id="titulo-como" className={`${H2} mt-3.5`}>
+          <h2 className={`${H2} mt-3.5`}>
             Três passos até o PDF
           </h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
@@ -189,7 +190,7 @@ export const LandingPage = () => (
       </section>
 
       {/* Os recursos apresentados como uma folha de currículo. */}
-      <section className={`${SECTION} flex flex-col items-center gap-10 py-20 sm:py-28`} aria-labelledby="titulo-recursos">
+      <section className={`${SECTION} flex flex-col items-center gap-10 py-20 sm:py-28`} aria-label="Recursos">
         <div className="flex flex-col items-center gap-3.5 text-center">
           <p className={KICKER}>03 · Recursos</p>
           <p className="text-ink-2 max-w-md text-[17px]">
@@ -197,7 +198,7 @@ export const LandingPage = () => (
           </p>
         </div>
         <div className="shadow-sheet w-full max-w-3xl rounded bg-white px-6 py-8 font-[Arial,Helvetica,sans-serif] text-zinc-900 sm:px-16 sm:py-14">
-          <h2 id="titulo-recursos" className="text-2xl font-bold tracking-[0.02em] sm:text-[30px]">
+          <h2 className="text-2xl font-bold tracking-[0.02em] sm:text-[30px]">
             VEXORA
           </h2>
           <p className="mt-1 text-sm text-zinc-600">Currículo de 1 página para ATS · grátis</p>
@@ -214,11 +215,11 @@ export const LandingPage = () => (
         </div>
       </section>
 
-      <section id="perguntas" className="bg-stage border-line scroll-mt-20 border-t" aria-labelledby="titulo-faq">
+      <section id="perguntas" className="bg-stage border-line scroll-mt-20 border-t" aria-label="Perguntas frequentes">
         <div className={`${SECTION} grid gap-8 py-20 sm:py-28 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20`}>
           <div className="flex flex-col gap-4">
             <p className={KICKER}>04 · Perguntas</p>
-            <h2 id="titulo-faq" className={H2}>
+            <h2 className={H2}>
               Perguntas frequentes
             </h2>
             <p className="text-ink-2 text-[15px] leading-relaxed">
@@ -240,10 +241,10 @@ export const LandingPage = () => (
         </div>
       </section>
 
-      <section className="border-line border-t" aria-labelledby="titulo-final">
+      <section className="border-line border-t" aria-label="Pronto para montar o seu?">
         <div className={`${SECTION} flex flex-col items-center gap-4 py-20 text-center sm:py-28`}>
           <BrandMark size={44} />
-          <h2 id="titulo-final" className={`${H2} mt-2`}>
+          <h2 className={`${H2} mt-2`}>
             Pronto para montar o seu?
           </h2>
           <p className="text-ink-2 text-[17px]">Leva alguns minutos, e você pode voltar quando quiser.</p>

@@ -62,7 +62,7 @@ for (const { path, heading, other } of [
 test("abre o editor sem erros no console", async ({ page }) => {
   const errors = collectErrors(page);
   await openEditor(page);
-  await page.getByLabel("Nome completo").fill("Teste");
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Teste");
   // Dá tempo de a prévia do PDF renderizar, que é onde erros costumam aparecer.
   await page.waitForTimeout(2_000);
   expect(errors).toEqual([]);

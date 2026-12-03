@@ -118,7 +118,7 @@ const exampleEditor = async (
   await signUpByApi(page.request, baseURL, email, "Marina Duarte");
   await seedProfile(email);
   await openEditor(page);
-  await expect(page.getByLabel("Nome completo")).toHaveValue("Marina Duarte");
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Marina Duarte");
   await saved(page);
   // Dá tempo de a prévia do PDF renderizar.
   await page.waitForTimeout(3_000);

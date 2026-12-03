@@ -1,3 +1,6 @@
+"use client";
+
+import { useId } from "react";
 import { Icon } from "@/components/ui/icons";
 import { CARD } from "@/components/ui/styles";
 import type { LayoutFit } from "@/types/pdf";
@@ -14,13 +17,14 @@ type Props = {
 
 /** Cartão "Espaço da página": barra de uso e aviso de estouro. */
 export const PageSpace = ({ measurement, layoutFit, fitted, suggestions }: Props) => {
+  const titleId = useId();
   const pct = measurement?.usedPct ?? 0;
   const overflowed = measurement !== null && !fitted;
 
   return (
-    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby="spacing-title">
+    <section className={`${CARD} p-4 sm:p-5`} aria-labelledby={titleId}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="spacing-title" className="text-[15px] font-semibold">
+        <h2 id={titleId} className="text-[15px] font-semibold">
           Espaço da página
         </h2>
         {measurement && (

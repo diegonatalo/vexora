@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { BrandLink } from "@/components/landing/brand-link";
+import { InPageLink } from "@/components/skip-link";
 import { BUTTON } from "@/components/ui/styles";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-const NAV = [
+const NAV: { href: `#${string}`; label: string }[] = [
   { href: "#antes-depois", label: "Por que coluna única" },
   { href: "#como", label: "Como funciona" },
   { href: "#perguntas", label: "Perguntas" },
@@ -15,13 +16,13 @@ export const LandingHeader = () => (
       <BrandLink />
       <nav aria-label="Página" className="ml-6 hidden gap-1 md:flex">
         {NAV.map((item) => (
-          <a
+          <InPageLink
             key={item.href}
             href={item.href}
             className="text-muted hover:text-ink rounded-lg px-3 py-2.5 text-[15px] transition-colors"
           >
             {item.label}
-          </a>
+          </InPageLink>
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">

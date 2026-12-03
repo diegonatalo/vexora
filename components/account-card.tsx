@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON, KICKER } from "@/components/ui/styles";
@@ -16,6 +16,8 @@ const leave = () => window.location.assign(new URL("/", window.location.origin))
 
 /** A conta logada, com Sair e Excluir conta (que pede a senha). */
 export const AccountCard = ({ account }: { account: Account }) => {
+  const titleId = useId();
+  const passwordId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -55,8 +57,8 @@ export const AccountCard = ({ account }: { account: Account }) => {
   };
 
   return (
-    <section className="rounded-card border-line bg-surface border p-4" aria-labelledby="account-title">
-      <h2 id="account-title" className={KICKER}>
+    <section className="rounded-card border-line bg-surface border p-4" aria-labelledby={titleId}>
+      <h2 id={titleId} className={KICKER}>
         Sua conta
       </h2>
       <div className="mt-3 flex min-w-0 items-center gap-3">
@@ -101,11 +103,11 @@ export const AccountCard = ({ account }: { account: Account }) => {
           onCancel={closeDelete}
           confirmDisabled={!password}
         >
-          <label htmlFor="delete-password" className="text-sm font-semibold">
+          <label htmlFor={passwordId} className="text-sm font-semibold">
             Sua senha
           </label>
           <input
-            id="delete-password"
+            id={passwordId}
             type="password"
             autoComplete="current-password"
             value={password}

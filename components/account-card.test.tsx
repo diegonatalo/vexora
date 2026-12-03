@@ -29,6 +29,14 @@ describe("AccountCard", () => {
     expect(screen.getByText("ana@exemplo.com")).toBeInTheDocument();
   });
 
+  it("cada cópia na tela tem o próprio id (cacheComponents mantém a tela anterior escondida)", () => {
+    setup();
+    setup();
+    const regions = screen.getAllByRole("region", { name: "Sua conta" });
+    expect(regions).toHaveLength(2);
+    expect(regions[0].getAttribute("aria-labelledby")).not.toBe(regions[1].getAttribute("aria-labelledby"));
+  });
+
   it("sair encerra a sessão e volta para a página inicial", async () => {
     authClient.signOut.mockResolvedValue({ error: null });
     setup();
