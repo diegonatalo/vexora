@@ -438,7 +438,10 @@ export const EditorShell = ({
           {footer}
         </div>
 
+        {/* no xl a coluna rola sozinha: com tabIndex, o teclado também a rola */}
         <aside
+          aria-label="Pré-visualização e análise do CV"
+          tabIndex={0}
           className={`w-full space-y-4 xl:sticky xl:top-[5.5rem] xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-1 ${
             panel === "edit"
               ? "max-xl:hidden"
