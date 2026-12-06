@@ -1,4 +1,4 @@
-### 🌐 Deploy
+### Deploy
 
 O site é publicado na Vercel em <https://vexoradn.vercel.app>. O banco vem da integração do Neon com a Vercel (`DATABASE_URL` e `DATABASE_URL_UNPOOLED`, branch `main` do Neon). Defina também `BETTER_AUTH_SECRET` em Settings > Environment Variables. O script `vercel-build` aplica as migrações antes do build, e a Vercel só publica a `main`.
 

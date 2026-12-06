@@ -1,15 +1,11 @@
 <!-- Arquivo gerado pelo readme-kit. Não edite aqui: altere docs/readme/ e rode "readme-kit build". -->
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Vexora: Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS. github.com/diegonatalo/vexora. Stack: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4" width="100%" />
-
-<br />
+<img src="docs/assets/banner.svg" alt="Vexora: Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS. Stack: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4" width="100%" />
 
 <a href="https://vexoradn.vercel.app"><img src="docs/assets/btn-demo.svg" alt="Abrir o app ↗" height="46" /></a>
-<a href="https://github.com/diegonatalo/vexora"><img src="docs/assets/btn-code.svg" alt="Código ↗" height="46" /></a>
 
-<br />
-
+[![CI](https://github.com/diegonatalo/vexora/actions/workflows/ci.yml/badge.svg)](https://github.com/diegonatalo/vexora/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript_6-3178c6?style=flat-square&logo=typescript&logoColor=white)
@@ -17,36 +13,46 @@
 ![dados](https://img.shields.io/badge/dados-na_sua_conta-18181b?style=flat-square)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-16a34a?style=flat-square)
 
-</div>
+<a href="#demonstração">Demonstração</a> · <a href="#como-funciona">Como funciona</a> · <a href="#rodando-localmente">Rodando localmente</a>
 
 <br />
-
-<div align="center">
-
-<img src="docs/assets/h-sobre.svg" alt="01 · SOBRE: Sobre o projeto" width="100%" />
-
-</div>
-
-**Cadastre seu perfil uma vez e baixe um CV de 1 página otimizado para ATS.**<br />
-O Vexora é um gerador de currículo em PDF. Você cadastra seu perfil uma vez, confere a verificação ATS (os sistemas que leem currículos antes de um recrutador) e baixa um CV de 1 página que esses sistemas conseguem ler.
-
-O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil, em tons de zinc nos temas claro e escuro, com a fonte Geist.
-
-<br />
-
-<div align="center">
-
-<img src="docs/assets/h-demo.svg" alt="02 · DEMO: Demonstração" width="100%" />
-
-</div>
-
-<div align="center">
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Editor do Vexora no tema escuro: seções à esquerda com a conta embaixo, formulário de dados pessoais no centro e, à direita, o espaço da página e a prévia do PDF" width="100%" /></picture>
 <br />
 <sub><b>Editor</b>: seções e conta à esquerda, formulário no centro e o PDF à direita, no tema claro ou escuro. Os dados do print são fictícios.</sub>
 
-<br />
+</div>
+
+## Sobre
+
+O Vexora é um gerador de currículo em PDF. Você cadastra seu perfil uma vez, confere a verificação ATS (os sistemas que leem currículos antes de um recrutador) e baixa um CV de 1 página que esses sistemas conseguem ler.
+
+O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil, em tons de zinc nos temas claro e escuro, com a fonte Geist.
+
+**Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · Zod · React Hook Form · Drizzle · Neon Postgres · Better Auth · @react-pdf/renderer · pdfjs-dist · Vitest 5
+
+## Destaques
+
+- **Checagens sobre o PDF real.** O PDF é gerado como texto com `@react-pdf/renderer` e lido de volta com `pdfjs-dist`, então a verificação ATS e a contagem de páginas usam o arquivo real, não uma estimativa.
+- **Sem IA generativa.** O PDF e a verificação ATS rodam no navegador, sem IA generativa. A conta (Better Auth) e o perfil ficam no Postgres (Neon, via Drizzle).
+- **Testes num Postgres de verdade.** A leitura e a gravação do currículo são testadas num Postgres real (versão, conflito, primeira visita e isolamento entre contas), sempre no CI.
+- **E2E com acessibilidade.** O Playwright percorre os fluxos inteiros com uma conta nova por teste e roda o axe (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
+- **Banco de produção protegido.** Fora do localhost, `pnpm dev`, as migrações e o E2E só aceitam banco terminado em `_dev` ou `_dev_test` (`lib/dev-database.ts`).
+
+## Funcionalidades
+
+- **Editor por seções.** Formulário em seções, com navegação lateral, progresso e validação ao sair do campo. Salva na sua conta a cada edição, mesmo incompleto.
+- **CV de 1 página para ATS.** PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos padrão e texto selecionável na ordem certa.
+- **Ajuste automático de página.** Espaçamento, fonte (11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se não couber, o download trava e o app sugere cortes.
+- **Verificação ATS.** Oito checagens sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e páginas, cada uma com o problema e a correção.
+- **Pré-visualização fiel.** A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe.
+- **Organização livre.** Arraste experiências, formações e certificações. "Exibir no CV" oculta um item do PDF sem apagá-lo. Habilidades em grupos com nomes seus.
+- **Conta e privacidade (LGPD).** Cada conta (e-mail e senha) vê só o próprio currículo, e excluí-la com a senha apaga tudo. Só o cookie de sessão e nenhuma IA generativa.
+- **Em qualquer aparelho.** O currículo abre onde você entrar, e duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro, em português do Brasil.
+
+## Demonstração
+
+<div align="center">
 
 <img src="docs/assets/shot-02.svg" alt="Seção Experiência com o cartão aberto: alça para arrastar, interruptor Exibir no CV, cargo, empresa, datas e tópicos com contador de caracteres" width="100%" />
 <br />
@@ -60,51 +66,19 @@ O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num b
 
 </div>
 
-<br />
+## Como funciona
 
-<div align="center">
+| Conceito | Regra |
+|---|---|
+| **PDF real** | O PDF é gerado como texto com `@react-pdf/renderer` e lido de volta com `pdfjs-dist`. As checagens e a contagem de páginas usam o arquivo real, não uma estimativa. |
+| **Ajuste para 1 página** | Seis níveis, do padrão (11pt) até margens de 36pt, passando por espaçamento menor e fonte de 10,5 e 10pt. Se nem o último couber, o download fica desabilitado. |
+| **Exibir no CV** | Cada experiência, formação, certificação, idioma e grupo de habilidades pode ser ocultado do PDF sem apagar. Não há limite de itens. |
+| **Rascunho sempre salvo** | O formulário aceita campos vazios. O que estiver preenchido precisa ser válido, e a obrigatoriedade de e-mail e telefone é cobrada pela verificação ATS. |
+| **Bloqueio do download** | Só nome vazio e CV acima de 1 página bloqueiam o botão. As demais falhas aparecem como avisos. |
 
-<img src="docs/assets/h-func.svg" alt="03 · FUNCIONALIDADES: O que dá para fazer" width="100%" />
+Todas as decisões, com o porquê, estão em [`docs/decisions.md`](docs/decisions.md).
 
-</div>
-
-<div align="center">
-
-<img src="docs/assets/f-01.svg" alt="Editor por seções: Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo na sua conta a cada edição, mesmo incompleto." width="49%" />
-<img src="docs/assets/f-02.svg" alt="CV de 1 página para ATS: PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos de seção padrão. O texto sai selecionável, na ordem certa." width="49%" />
-<br />
-<img src="docs/assets/f-03.svg" alt="Ajuste automático de página: Espaçamento, fonte (de 11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se ainda não couber, o download é bloqueado e o app sugere o que enxugar." width="49%" />
-<img src="docs/assets/f-04.svg" alt="Verificação ATS: Oito checagens feitas sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e contagem de páginas, cada uma com o problema e como corrigir." width="49%" />
-<br />
-<img src="docs/assets/f-05.svg" alt="Pré-visualização fiel: A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe." width="49%" />
-<img src="docs/assets/f-06.svg" alt="Organização livre: Arraste e solte experiências, formações e certificações. &quot;Exibir no CV&quot; oculta qualquer item do PDF sem apagá-lo. Habilidades são grupos com os nomes que você escolher." width="49%" />
-<br />
-<img src="docs/assets/f-07.svg" alt="Conta e privacidade (LGPD): Conta com e-mail e senha. Cada conta vê só o próprio currículo, e excluir a conta (com a senha) apaga tudo. Sem cookies além do de sessão e sem IA generativa." width="49%" />
-<img src="docs/assets/f-08.svg" alt="Em qualquer aparelho: O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro em zinc, fonte Geist e interface em português do Brasil." width="49%" />
-
-</div>
-
-<br />
-
-<div align="center">
-
-<img src="docs/assets/h-stack.svg" alt="04 · STACK: Stack" width="100%" />
-
-</div>
-
-<div align="center">
-
-<img src="docs/assets/stack.svg" alt="Stack: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Zod · React Hook Form, Drizzle · Neon Postgres · Better Auth, @react-pdf/renderer · pdfjs-dist, Vitest 5" width="100%" />
-
-</div>
-
-<br />
-
-<div align="center">
-
-<img src="docs/assets/h-run.svg" alt="05 · COMO RODAR: Rodando localmente" width="100%" />
-
-</div>
+## Rodando localmente
 
 Requer [Node.js](https://nodejs.org) 22 ou superior.
 
@@ -132,9 +106,12 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:generate` | Gera uma migração em `drizzle/` a partir de `lib/db/schema.ts` |
 | `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
 
-### 🔑 Variáveis de ambiente
+### Variáveis de ambiente
 
 Estão todas no [`.env.example`](.env.example).
+
+<details>
+<summary>Ver as 6 variáveis</summary>
 
 | Variável | Para quê |
 |---|---|
@@ -145,7 +122,9 @@ Estão todas no [`.env.example`](.env.example).
 | `BETTER_AUTH_URL` | Endereço local (`http://localhost:3000`). Na Vercel não precisa. |
 | `NEXT_PUBLIC_SITE_URL` | Opcional: endereço público usado no sitemap, no robots e nas imagens de compartilhamento. |
 
-### 🧪 Testes
+</details>
+
+### Testes
 
 ```bash
 pnpm test
@@ -166,13 +145,10 @@ pnpm test:e2e                           # gera o build e testa contra ele
 
 O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build se ele não for de desenvolvimento. No CI, roda contra um Postgres descartável.
 
-<br />
+## Estrutura
 
-<div align="center">
-
-<img src="docs/assets/h-estrutura.svg" alt="06 · ESTRUTURA: Estrutura" width="100%" />
-
-</div>
+<details>
+<summary>Ver a árvore de pastas</summary>
 
 ```text
 ├── app/          landing (/), editor (/app), /entrar, /cadastro, /privacidade, /termos, API do Better Auth, sitemap e robots
@@ -189,63 +165,28 @@ e2e/              testes de ponta a ponta (Playwright)
 public/           arquivos estáticos
 ```
 
-<br />
+</details>
 
-<div align="center">
-
-<img src="docs/assets/h-mais.svg" alt="07 · MAIS: Mais informações" width="100%" />
-
-</div>
-
-### 🧠 Como funciona
-
-| Conceito | Regra |
-|---|---|
-| **PDF real** | O PDF é gerado como texto com `@react-pdf/renderer` e lido de volta com `pdfjs-dist`. As checagens e a contagem de páginas usam o arquivo real, não uma estimativa. |
-| **Ajuste para 1 página** | Seis níveis, do padrão (11pt) até margens de 36pt, passando por espaçamento menor e fonte de 10,5 e 10pt. Se nem o último couber, o download fica desabilitado. |
-| **Exibir no CV** | Cada experiência, formação, certificação, idioma e grupo de habilidades pode ser ocultado do PDF sem apagar. Não há limite de itens. |
-| **Rascunho sempre salvo** | O formulário aceita campos vazios. O que estiver preenchido precisa ser válido, e a obrigatoriedade de e-mail e telefone é cobrada pela verificação ATS. |
-| **Bloqueio do download** | Só nome vazio e CV acima de 1 página bloqueiam o botão. As demais falhas aparecem como avisos. |
-
-Todas as decisões, com o porquê, estão em [`docs/decisions.md`](docs/decisions.md).
-
-### 🔎 SEO e compartilhamento
+## SEO e compartilhamento
 
 - `sitemap.xml` e `robots.txt` vêm de `app/sitemap.ts` e `app/robots.ts`.
 - Open Graph e Twitter Card (título, descrição e imagem de 1200x630) são definidos em `app/layout.tsx`. A imagem (`app/opengraph-image.png`, igual à `twitter-image.png`) é gerada pelo `e2e/screenshots.spec.ts` com as fontes e as cores do próprio app. A landing (`/`) apresenta o projeto, e o editor mora em `/app`, com título próprio. O endereço antigo `/editor` redireciona para `/app` (308, em `lib/redirects.ts`), então links antigos continuam valendo.
 - O endereço público vem de `lib/site.ts`: `NEXT_PUBLIC_SITE_URL` se definida, `http://localhost:3000` em desenvolvimento e `https://vexoradn.vercel.app` nos demais casos.
 - Ícones: `icon.svg`, `favicon.ico` e `apple-icon.png` em `app/`, todos com a marca (o V que também é um "ok").
 
-### 🌐 Deploy
+## Deploy
 
 O site é publicado na Vercel em <https://vexoradn.vercel.app>. O banco vem da integração do Neon com a Vercel (`DATABASE_URL` e `DATABASE_URL_UNPOOLED`, branch `main` do Neon). Defina também `BETTER_AUTH_SECRET` em Settings > Environment Variables. O script `vercel-build` aplica as migrações antes do build, e a Vercel só publica a `main`.
 
 Ao trocar para um domínio próprio, defina `NEXT_PUBLIC_SITE_URL` (por exemplo `https://vexora.app`) para que o sitemap e as imagens de compartilhamento apontem para ele.
 
-### 📄 Créditos e licença
+## Créditos e licença
 
 - Distribuído sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE).
 
 <br />
 
 <div align="center">
-
-<img src="docs/assets/h-autor.svg" alt="08 · AUTOR: Autor" width="100%" />
-
-</div>
-
-<div align="center">
-
-<a href="https://diegonatalo.dev"><img src="docs/assets/btn-portfolio.svg" alt="Portfólio ↗" height="46" /></a>
-<a href="https://www.linkedin.com/in/diegonatalo/"><img src="docs/assets/btn-linkedin.svg" alt="LinkedIn ↗" height="46" /></a>
-<a href="https://github.com/diegonatalo"><img src="docs/assets/btn-github.svg" alt="GitHub ↗" height="46" /></a>
-
-</div>
-
-<br />
-
-<div align="center">
-
-<img src="docs/assets/footer.svg" alt="© 2026 Diego Natalo. Feito com 💚 para quem quer um currículo que o ATS consegue ler" width="100%" />
-
+<sub>Feito com 💚 para quem quer um currículo que o ATS consegue ler<br />
+© 2026 Diego Natalo · <a href="https://diegonatalo.dev">Portfólio</a> · <a href="https://www.linkedin.com/in/diegonatalo/">LinkedIn</a> · <a href="https://github.com/diegonatalo">GitHub</a></sub>
 </div>

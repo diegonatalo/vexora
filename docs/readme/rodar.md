@@ -24,7 +24,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:generate` | Gera uma migração em `drizzle/` a partir de `lib/db/schema.ts` |
 | `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
 
-### 🔑 Variáveis de ambiente
+### Variáveis de ambiente
 
 Estão todas no [`.env.example`](.env.example).
 
