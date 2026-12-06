@@ -67,22 +67,44 @@
       }
     ]
   },
+  "highlights": [
+    {
+      "title": "Checagens sobre o PDF real",
+      "desc": "O PDF é gerado como texto com `@react-pdf/renderer` e lido de volta com `pdfjs-dist`, então a verificação ATS e a contagem de páginas usam o arquivo real, não uma estimativa."
+    },
+    {
+      "title": "Sem IA generativa",
+      "desc": "O PDF e a verificação ATS rodam no navegador, sem IA generativa. A conta (Better Auth) e o perfil ficam no Postgres (Neon, via Drizzle)."
+    },
+    {
+      "title": "Testes num Postgres de verdade",
+      "desc": "A leitura e a gravação do currículo são testadas num Postgres real (versão, conflito, primeira visita e isolamento entre contas), sempre no CI."
+    },
+    {
+      "title": "E2E com acessibilidade",
+      "desc": "O Playwright percorre os fluxos inteiros com uma conta nova por teste e roda o axe (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro."
+    },
+    {
+      "title": "Banco de produção protegido",
+      "desc": "Fora do localhost, `pnpm dev`, as migrações e o E2E só aceitam banco terminado em `_dev` ou `_dev_test` (`lib/dev-database.ts`)."
+    }
+  ],
   "features": [
     {
       "title": "Editor por seções",
-      "desc": "Um único formulário dividido em seções, com navegação lateral, progresso e validação ao sair do campo. O perfil é salvo na sua conta a cada edição, mesmo incompleto."
+      "desc": "Formulário em seções, com navegação lateral, progresso e validação ao sair do campo. Salva na sua conta a cada edição, mesmo incompleto."
     },
     {
       "title": "CV de 1 página para ATS",
-      "desc": "PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos de seção padrão. O texto sai selecionável, na ordem certa."
+      "desc": "PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos padrão e texto selecionável na ordem certa."
     },
     {
       "title": "Ajuste automático de página",
-      "desc": "Espaçamento, fonte (de 11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se ainda não couber, o download é bloqueado e o app sugere o que enxugar."
+      "desc": "Espaçamento, fonte (11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se não couber, o download trava e o app sugere cortes."
     },
     {
       "title": "Verificação ATS",
-      "desc": "Oito checagens feitas sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e contagem de páginas, cada uma com o problema e como corrigir."
+      "desc": "Oito checagens sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e páginas, cada uma com o problema e a correção."
     },
     {
       "title": "Pré-visualização fiel",
@@ -90,15 +112,15 @@
     },
     {
       "title": "Organização livre",
-      "desc": "Arraste e solte experiências, formações e certificações. \"Exibir no CV\" oculta qualquer item do PDF sem apagá-lo. Habilidades são grupos com os nomes que você escolher."
+      "desc": "Arraste experiências, formações e certificações. \"Exibir no CV\" oculta um item do PDF sem apagá-lo. Habilidades em grupos com nomes seus."
     },
     {
       "title": "Conta e privacidade (LGPD)",
-      "desc": "Conta com e-mail e senha. Cada conta vê só o próprio currículo, e excluir a conta (com a senha) apaga tudo. Sem cookies além do de sessão e sem IA generativa."
+      "desc": "Cada conta (e-mail e senha) vê só o próprio currículo, e excluí-la com a senha apaga tudo. Só o cookie de sessão e nenhuma IA generativa."
     },
     {
       "title": "Em qualquer aparelho",
-      "desc": "O currículo abre onde você entrar. Duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro em zinc, fonte Geist e interface em português do Brasil."
+      "desc": "O currículo abre onde você entrar, e duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro, em português do Brasil."
     }
   ],
   "credits": [],
