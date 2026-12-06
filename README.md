@@ -125,6 +125,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm lint` | Roda o ESLint |
 | `pnpm typecheck` | Confere os tipos do TypeScript |
 | `pnpm test` | Roda os testes uma vez |
+| `pnpm test:coverage` | Roda os testes com relatório de cobertura |
 | `pnpm test:watch` | Roda os testes e reexecuta ao salvar |
 | `pnpm check` | Roda typecheck, lint e testes em sequência |
 | `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
@@ -174,14 +175,18 @@ O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build
 </div>
 
 ```text
+├── app/          landing (/), editor (/app), /entrar, /cadastro, /privacidade, /termos, API do Better Auth, sitemap e robots
+├── components/   landing, editor (seções, ATS, conta), telas de entrar e criar conta, preview, ui e pdf
+├── hooks/        salvamento em segundo plano, geração do PDF com a análise ATS, foco preso nos diálogos e tema
+├── lib/          schema zod do currículo (também confere o que chega ao servidor), banco (db/, data/), conta (auth),
+│                 ajuste de página, checagens ATS e geração do PDF
+├── types/        tipos da conta e do PDF
+├── tests/        utilitários de teste de PDF
+└── proxy.ts      sem cookie de sessão, /app redireciona para /entrar
 docs/             decisões de projeto (decisions.md) e fontes deste README
 drizzle/          migrações do banco (geradas por pnpm db:generate)
 e2e/              testes de ponta a ponta (Playwright)
 public/           arquivos estáticos
-├── app/          landing (/), editor (/app), /entrar, /cadastro, /privacidade, /termos, API do Better Auth, sitemap e robots
-├── components/   landing, editor (seções, ATS, conta), telas de entrar e criar conta, preview, ui e pdf
-├── lib/          schema, banco (db/, data/), conta (auth), ajuste de página, checagens ATS e geração do PDF
-└── tests/        utilitários de teste de PDF
 ```
 
 <br />
