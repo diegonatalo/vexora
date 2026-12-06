@@ -17,6 +17,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm lint` | Roda o ESLint |
 | `pnpm typecheck` | Confere os tipos do TypeScript |
 | `pnpm test` | Roda os testes uma vez |
+| `pnpm test:coverage` | Roda os testes com relatório de cobertura |
 | `pnpm test:watch` | Roda os testes e reexecuta ao salvar |
 | `pnpm check` | Roda typecheck, lint e testes em sequência |
 | `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
