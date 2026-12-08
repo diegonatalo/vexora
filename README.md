@@ -27,9 +27,9 @@
 
 O Vexora é um gerador de currículo em PDF. Você cadastra seu perfil uma vez, confere a verificação ATS (os sistemas que leem currículos antes de um recrutador) e baixa um CV de 1 página que esses sistemas conseguem ler.
 
-O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil, em tons de zinc nos temas claro e escuro, com a fonte Geist.
+O editor pede uma conta (e-mail e senha, com Better Auth, confirmada por um link no e-mail) e salva o perfil num banco Postgres (Neon, via Drizzle) enquanto você digita, para abrir em qualquer aparelho. O PDF e a verificação ATS continuam rodando no navegador, sem IA generativa. A interface é em português do Brasil, em tons de zinc nos temas claro e escuro, com a fonte Geist.
 
-**Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · Zod · React Hook Form · Drizzle · Neon Postgres · Better Auth · @react-pdf/renderer · pdfjs-dist · Vitest 5
+**Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · Zod · React Hook Form · Drizzle · Neon Postgres · Better Auth · Resend · @react-pdf/renderer · pdfjs-dist · Vitest 5
 
 ## Destaques
 
@@ -47,7 +47,7 @@ O editor pede uma conta (e-mail e senha, com Better Auth) e salva o perfil num b
 - **Verificação ATS.** Oito checagens sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e páginas, cada uma com o problema e a correção.
 - **Pré-visualização fiel.** A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe.
 - **Organização livre.** Arraste experiências, formações e certificações. "Exibir no CV" oculta um item do PDF sem apagá-lo. Habilidades em grupos com nomes seus.
-- **Conta e privacidade (LGPD).** Cada conta (e-mail e senha) vê só o próprio currículo, e excluí-la com a senha apaga tudo. Só o cookie de sessão e nenhuma IA generativa.
+- **Conta e privacidade (LGPD).** E-mail confirmado por link e senha trocada pelo e-mail. Cada conta vê só o próprio currículo, e excluí-la com a senha apaga tudo.
 - **Em qualquer aparelho.** O currículo abre onde você entrar, e duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro, em português do Brasil.
 
 ## Demonstração
@@ -111,7 +111,7 @@ pnpm dev                     # http://localhost:3000
 Estão todas no [`.env.example`](.env.example).
 
 <details>
-<summary>Ver as 6 variáveis</summary>
+<summary>Ver as 7 variáveis</summary>
 
 | Variável | Para quê |
 |---|---|
@@ -120,6 +120,7 @@ Estão todas no [`.env.example`](.env.example).
 | `TEST_DATABASE_URL` | Opcional: banco descartável para os testes de `lib/data` no Postgres (cada teste apaga as tabelas). Local, ou com nome terminado em `_dev_test`. Sem ela, esses testes são pulados no computador; no CI rodam sempre, no Postgres do `ci.yml`. |
 | `BETTER_AUTH_SECRET` | Assina os cookies de sessão. Um diferente por ambiente (`openssl rand -base64 32`). |
 | `BETTER_AUTH_URL` | Endereço local (`http://localhost:3000`). Na Vercel não precisa. |
+| `RESEND_API_KEY` | Chave do [Resend](https://resend.com) (permissão "Sending access"), para os e-mails de confirmação e de troca de senha, enviados por `nao-responda@mail.diegonatalo.dev`. Sem ela, em desenvolvimento o e-mail (com o link) aparece no terminal do `pnpm dev`; na Vercel, o envio falha com erro. |
 | `NEXT_PUBLIC_SITE_URL` | Opcional: endereço público usado no sitemap, no robots e nas imagens de compartilhamento. |
 
 </details>
@@ -130,11 +131,11 @@ Estão todas no [`.env.example`](.env.example).
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta (pela API do Better Auth, com o adaptador em memória), o salvamento em segundo plano (com a aba antiga avisada ao voltar a ela), a leitura e a gravação do currículo num Postgres de verdade (versão, conflito, primeira visita e isolamento entre contas; com `TEST_DATABASE_URL`, sempre no CI), as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
+Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta, a confirmação do e-mail e a troca de senha (pela API do Better Auth, com o adaptador em memória), os e-mails da conta, o salvamento em segundo plano (com a aba antiga avisada ao voltar a ela), a leitura e a gravação do currículo num Postgres de verdade (versão, conflito, primeira visita e isolamento entre contas; com `TEST_DATABASE_URL`, sempre no CI), as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
-Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro, entrar, sair, senha errada, e-mail repetido, excluir a conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor`, as páginas de privacidade e termos, e o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
+Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro confirmado pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, senha errada, e-mail repetido, excluir a conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor`, as páginas de privacidade e termos, e o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
 
 As imagens do projeto saem de um teste à parte, com o app de verdade e um perfil fictício: os prints da landing (`public/landing/`) e do README (`docs/screenshots/`), as imagens de compartilhamento e os ícones (`app/`). Rode `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts --workers=1` e depois converta os PNG da landing para WebP e `test-results/favicon-256.png` para `app/favicon.ico`.
 
@@ -143,7 +144,7 @@ pnpm exec playwright install chromium   # só na primeira vez
 pnpm test:e2e                           # gera o build e testa contra ele
 ```
 
-O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build se ele não for de desenvolvimento. No CI, roda contra um Postgres descartável.
+O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build se ele não for de desenvolvimento. No CI, roda contra um Postgres descartável. Nenhum e-mail de verdade sai dos testes: o servidor grava cada um num arquivo em `.e2e-outbox/`, de onde o teste tira o link.
 
 ## Estrutura
 
@@ -151,11 +152,13 @@ O E2E usa o banco do `.env.local` (a branch `dev` do Neon) e para antes do build
 <summary>Ver a árvore de pastas</summary>
 
 ```text
-├── app/          landing (/), editor (/app), /entrar, /cadastro, /privacidade, /termos, API do Better Auth, sitemap e robots
-├── components/   landing, editor (seções, ATS, conta), telas de entrar e criar conta, preview, ui e pdf
-├── hooks/        salvamento em segundo plano, geração do PDF com a análise ATS, foco preso nos diálogos e tema
+├── app/          landing (/), editor (/app), /entrar, /cadastro, /recuperar-senha, /redefinir-senha, /confirmar-email,
+│                 /privacidade, /termos, API do Better Auth, sitemap e robots
+├── components/   landing, editor (seções, ATS, conta), telas da conta (entrar, criar conta, senha e e-mail), preview, ui e pdf
+├── hooks/        salvamento em segundo plano, geração do PDF com a análise ATS, foco preso nos diálogos, tema e
+│                 parâmetros da URL
 ├── lib/          schema zod do currículo (também confere o que chega ao servidor), banco (db/, data/), conta (auth),
-│                 ajuste de página, checagens ATS e geração do PDF
+│                 e-mails da conta (Resend), ajuste de página, checagens ATS e geração do PDF
 ├── types/        tipos da conta e do PDF
 ├── tests/        utilitários de teste de PDF
 └── proxy.ts      sem cookie de sessão, /app redireciona para /entrar

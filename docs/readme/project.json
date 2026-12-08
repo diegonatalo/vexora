@@ -19,7 +19,7 @@
       "pkg": "tailwindcss"
     },
     "Zod · React Hook Form",
-    "Drizzle · Neon Postgres · Better Auth",
+    "Drizzle · Neon Postgres · Better Auth · Resend",
     "@react-pdf/renderer · pdfjs-dist",
     {
       "pkg": "vitest"
@@ -116,7 +116,7 @@
     },
     {
       "title": "Conta e privacidade (LGPD)",
-      "desc": "Cada conta (e-mail e senha) vê só o próprio currículo, e excluí-la com a senha apaga tudo. Só o cookie de sessão e nenhuma IA generativa."
+      "desc": "E-mail confirmado por link e senha trocada pelo e-mail. Cada conta vê só o próprio currículo, e excluí-la com a senha apaga tudo."
     },
     {
       "title": "Em qualquer aparelho",

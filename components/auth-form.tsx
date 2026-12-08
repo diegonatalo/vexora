@@ -102,25 +102,10 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
           value: values.password,
           onChange: change("password"),
         }}
-        trailing={
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
-            aria-pressed={showPassword}
-            className="text-muted hover:text-ink hover:bg-sunken grid size-11 shrink-0 place-items-center rounded-field"
-          >
-            <Icon name={showPassword ? "eye-off" : "eye"} size={20} />
-          </button>
-        }
+        trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
       />
 
-      {formError && (
-        <p role="alert" className="text-warn-ink bg-warn-bg flex items-start gap-2 rounded-xl px-4 py-3 text-sm">
-          <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />
-          <span>{formError}</span>
-        </p>
-      )}
+      {formError && <FormError>{formError}</FormError>}
 
       <button type="submit" disabled={!hydrated || pending} className={`${BUTTON.primary} mt-1 min-h-12`}>
         {pending ? COPY[mode].pending : COPY[mode].submit}
@@ -128,6 +113,27 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
     </form>
   );
 };
+
+/** Erro de envio do formulário, lido pelo leitor de tela. */
+export const FormError = ({ children }: { children: ReactNode }) => (
+  <p role="alert" className="text-warn-ink bg-warn-bg flex items-start gap-2 rounded-xl px-4 py-3 text-sm">
+    <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />
+    <span>{children}</span>
+  </p>
+);
+
+/** Botão de olho dentro do campo de senha. */
+export const PasswordToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () => void }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    aria-label={shown ? "Esconder senha" : "Mostrar senha"}
+    aria-pressed={shown}
+    className="text-muted hover:text-ink hover:bg-sunken grid size-11 shrink-0 place-items-center rounded-field"
+  >
+    <Icon name={shown ? "eye-off" : "eye"} size={20} />
+  </button>
+);
 
 type FieldProps = {
   id: string;
@@ -144,7 +150,7 @@ type FieldProps = {
   trailing?: ReactNode;
 };
 
-const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
+export const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div>

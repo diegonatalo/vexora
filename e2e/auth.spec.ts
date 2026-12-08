@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { expectNoA11yViolations } from "./axe";
 import { PASSWORD, openEditor, saved, signIn, signUpByApi, uniqueEmail } from "./fixtures";
+import { SUBJECTS, emailTo } from "./outbox";
 
 test("sem login, o editor manda para entrar e volta para ele depois", async ({ page, baseURL }) => {
   const email = await signUpByApi(page.request, baseURL!);
@@ -12,13 +14,26 @@ test("sem login, o editor manda para entrar e volta para ele depois", async ({ p
   await expect(page.getByRole("textbox", { name: "Nome completo" })).toBeVisible();
 });
 
-test("cria a conta pela tela, o currículo fica na conta e volta ao entrar de novo", async ({ page }) => {
+test("cria a conta pela tela, confirma pelo e-mail, e o currículo fica na conta", async ({ page }) => {
   const email = uniqueEmail();
   await page.goto("/cadastro");
   await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Ana");
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
+
+  // sem confirmar, não entra: a tela pede para abrir o e-mail
+  await expect(page.getByRole("heading", { level: 1, name: "Confira seu e-mail" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(email);
+  await expectNoA11yViolations(page);
+  await page.goto("/app");
+  await expect(page).toHaveURL("/entrar");
+
+  const { link } = await emailTo(email, SUBJECTS.confirm);
+  await page.goto(link);
+  await expect(page).toHaveURL("/confirmar-email");
+  await expect(page.getByRole("heading", { level: 1, name: "E-mail confirmado" })).toBeVisible();
+  await page.getByRole("link", { name: "Abrir o app" }).click();
   await expect(page).toHaveURL("/app");
   await saved(page);
 
@@ -45,15 +60,23 @@ test("senha errada mostra o erro e não entra", async ({ page, baseURL }) => {
   await expect(page).toHaveURL("/entrar");
 });
 
-test("não cria duas contas com o mesmo e-mail", async ({ page, baseURL }) => {
+test("não cria duas contas com o mesmo e-mail e avisa a dona da conta por e-mail", async ({ page, baseURL }) => {
   const email = await signUpByApi(page.request, baseURL!);
   await page.context().clearCookies();
   await page.goto("/cadastro");
   await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Outra pessoa");
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill("outra-senha-123");
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
+  // a tela responde igual a um cadastro novo, para não revelar quem tem conta
+  await expect(page.getByRole("heading", { level: 1, name: "Confira seu e-mail" })).toBeVisible();
+  const { link } = await emailTo(email, SUBJECTS.existing);
+  expect(new URL(link).pathname).toBe("/recuperar-senha");
+
+  // a senha da conta continua a de antes
+  await page.goto("/entrar");
+  await signIn(page, email, "outra-senha-123");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
 });
 
 test("uma conta não vê o currículo de outra", async ({ browser, baseURL }) => {

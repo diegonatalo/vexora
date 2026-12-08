@@ -1,0 +1,82 @@
+"use client";
+
+import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Field, FormError } from "@/components/auth-form";
+import { AuthNotice, AuthShell, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
+import { authClient } from "@/lib/auth-client";
+import { authErrorMessage, hasErrors, validateEmail } from "@/lib/auth-form";
+import { paths } from "@/lib/paths";
+
+const noSubscribe = () => () => {};
+
+/** "Esqueci minha senha": pede o e-mail e manda o link para escolher uma senha nova. */
+export const ForgotPasswordScreen = () => {
+  const id = useId();
+  const [email, setEmail] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    const found = validateEmail({ email });
+    setFieldError(found.email);
+    setFormError(null);
+    if (hasErrors(found)) {
+      document.getElementById(`${id}-email`)?.focus();
+      return;
+    }
+    setPending(true);
+    const address = email.trim();
+    try {
+      const { error } = await authClient.requestPasswordReset({ email: address, redirectTo: paths.resetPassword });
+      if (error) setFormError(authErrorMessage(error));
+      else setSentTo(address);
+    } catch {
+      setFormError(authErrorMessage(null));
+    }
+    setPending(false);
+  };
+
+  return (
+    <AuthShell
+      title="Esqueci minha senha"
+      lead="Informe o e-mail da sua conta. Enviamos um link para você escolher uma senha nova."
+    >
+      {sentTo ? (
+        // a mesma resposta com ou sem conta, para a tela não revelar quem tem conta
+        <AuthNotice>
+          Se existir uma conta com <strong className="font-semibold">{sentTo}</strong>, o link já está a caminho. Ele
+          vale por 1 hora. Não chegou? Veja a caixa de spam.
+        </AuthNotice>
+      ) : (
+        // botão desligado até hidratar, como no formulário de entrar
+        <form method="post" noValidate onSubmit={submit} className="flex flex-col gap-5">
+          <Field
+            id={`${id}-email`}
+            label="E-mail"
+            error={fieldError}
+            input={{
+              type: "email",
+              autoComplete: "email",
+              inputMode: "email",
+              value: email,
+              onChange: (value) => {
+                setEmail(value);
+                if (fieldError) setFieldError(undefined);
+              },
+            }}
+          />
+          {formError && <FormError>{formError}</FormError>}
+          <button type="submit" disabled={!hydrated || pending} className={primaryButtonClass}>
+            {pending ? "Enviando…" : "Enviar link"}
+          </button>
+        </form>
+      )}
+      <BackToSignIn />
+    </AuthShell>
+  );
+};
