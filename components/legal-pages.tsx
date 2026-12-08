@@ -7,7 +7,7 @@ import { BUTTON } from "@/components/ui/styles";
 import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-11-29";
+const UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
 
@@ -72,7 +72,8 @@ export const PrivacyPage = () => (
               <p>
                 Da sua conta: <strong>nome e e-mail</strong>, e a senha, guardada só como hash (não dá para ler a senha
                 a partir dele). Para manter você conectado, também o endereço IP e o navegador de cada sessão. Para
-                limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta.
+                limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta. Para confirmar
+                o seu e-mail ou trocar a senha, um código de uso único, apagado quando é usado ou quando vence.
               </p>
               <p>
                 Do currículo: tudo o que você preenche no editor, como nome, cargo desejado, cidade, telefone, e-mail,
@@ -112,6 +113,12 @@ export const PrivacyPage = () => (
                 banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são empresas estrangeiras e{" "}
                 <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte, manutenção e registros
                 técnicos (transferência internacional, LGPD, art. 33).
+              </p>
+              <p>
+                O <strong>Resend</strong>, que entrega os e-mails da conta: o link para confirmar o e-mail e o link
+                para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas mensagens,
+                e trata esses dados nos <strong>Estados Unidos</strong> (transferência internacional, LGPD, art. 33).
+                O Vexora não manda propaganda nem newsletter.
               </p>
               <p>
                 O único cookie é o de sessão, necessário para manter você conectado. Não usamos estatísticas de

@@ -15,6 +15,13 @@
       "when": 1795970302858,
       "tag": "0001_one_profile_per_account",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796762134184,
+      "tag": "0002_verify_existing_emails",
+      "breakpoints": true
     }
   ]
 }

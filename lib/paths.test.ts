@@ -11,3 +11,11 @@ describe("signInPath", () => {
     expect(signInPath("/app?secao=experiencia")).toBe("/entrar?de=%2Fapp%3Fsecao%3Dexperiencia");
   });
 });
+
+describe("telas dos e-mails da conta", () => {
+  it("ficam nos caminhos do contrato (lib/account-emails.ts e e2e/account-email.spec.ts)", () => {
+    expect(paths.forgotPassword).toBe("/recuperar-senha");
+    expect(paths.resetPassword).toBe("/redefinir-senha");
+    expect(paths.confirmEmail).toBe("/confirmar-email");
+  });
+});
