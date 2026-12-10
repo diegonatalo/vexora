@@ -101,6 +101,7 @@ export const SummarySection = () => {
         rows={5}
         aside={`${summary.length}/500`}
         placeholder="[2 a 3 linhas: quem você é, sua área e o que mais importa para a vaga.]"
+        hint="Não é preciso informar saúde, deficiência, religião ou outros dados sensíveis. Se informar, eles ficam salvos na sua conta, como o resto do currículo."
         error={errors.summary?.message}
         {...register("summary")}
       />

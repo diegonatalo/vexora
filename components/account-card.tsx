@@ -6,6 +6,8 @@ import { Icon } from "@/components/ui/icons";
 import { BUTTON, KICKER } from "@/components/ui/styles";
 import { authClient } from "@/lib/auth-client";
 import { ACCOUNT_HEADER, deleteErrorMessage } from "@/lib/auth-form";
+import { exportMyData } from "@/lib/data/actions";
+import { dataExportFileName } from "@/lib/data-export";
 import type { Account } from "@/types/account";
 
 /**
@@ -14,7 +16,17 @@ import type { Account } from "@/types/account";
  */
 const leave = () => window.location.assign(new URL("/", window.location.origin));
 
-/** A conta logada, com Sair e Excluir conta (que pede a senha). */
+/** Baixa um arquivo gerado na própria página. */
+const download = (content: string, type: string, name: string) => {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** A conta logada, com Baixar meus dados, Sair e Excluir conta (que pede a senha). */
 export const AccountCard = ({ account }: { account: Account }) => {
   const titleId = useId();
   const passwordId = useId();
@@ -46,6 +58,28 @@ export const AccountCard = ({ account }: { account: Account }) => {
       return;
     }
     leave();
+  };
+
+  /** Tudo o que a conta guarda, num arquivo JSON (conta e currículo). */
+  const exportData = async () => {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await exportMyData(account.id);
+      if (result.status === "ok") {
+        const now = new Date();
+        download(JSON.stringify(result.data, null, 2), "application/json", dataExportFileName(now));
+      } else if (result.status === "account_changed") {
+        setError("Outra conta entrou neste navegador. Recarregue a página.");
+      } else {
+        setError("Sua sessão terminou. Entre de novo para baixar os dados.");
+      }
+    } catch {
+      setError("Não foi possível baixar os dados. Verifique sua conexão e tente de novo.");
+    } finally {
+      setPending(false);
+    }
   };
 
   /**
@@ -87,7 +121,16 @@ export const AccountCard = ({ account }: { account: Account }) => {
           <p className="text-muted truncate text-[13px]">{account.email}</p>
         </div>
       </div>
-      <div className="mt-4 flex gap-1.5">
+      <button
+        type="button"
+        className={`${BUTTON.secondary} mt-4 w-full px-2.5 text-sm whitespace-nowrap`}
+        onClick={exportData}
+        aria-disabled={pending}
+      >
+        <Icon name="download" size={16} />
+        Baixar meus dados
+      </button>
+      <div className="mt-1.5 flex gap-1.5">
         <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={signOut} aria-disabled={pending}>
           <Icon name="log-out" size={16} />
           Sair
