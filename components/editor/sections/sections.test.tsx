@@ -5,8 +5,22 @@ import { createEmptyExperience } from "@/lib/schema";
 import { readValues, TestForm } from "@/components/editor/test-form";
 import { ExperienceSection } from "./experience-section";
 import { EducationSection, SkillsSection } from "./list-sections";
+import { SummarySection } from "./simple-sections";
 
 const values = () => readValues(screen.getByTestId("values"));
+
+describe("SummarySection", () => {
+  it("avisa, ligado ao campo, que não é preciso informar dados sensíveis", () => {
+    render(
+      <TestForm>
+        <SummarySection />
+      </TestForm>,
+    );
+    expect(screen.getByRole("textbox", { name: "Resumo profissional" })).toHaveAccessibleDescription(
+      /Não é preciso informar saúde, deficiência, religião/,
+    );
+  });
+});
 
 describe("EducationSection", () => {
   it("adiciona, preenche e remove formações", async () => {

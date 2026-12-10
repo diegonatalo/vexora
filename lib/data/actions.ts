@@ -1,8 +1,9 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
+import { buildDataExport, type DataExport } from "@/lib/data-export";
 import { db } from "@/lib/db";
-import { profiles } from "@/lib/db/schema";
+import { profiles, user as users } from "@/lib/db/schema";
 import { loadNewerProfile, toSaved } from "@/lib/data/queries";
 import { parseProfileInput, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import { getCurrentUser } from "@/lib/session";
@@ -59,4 +60,24 @@ export async function checkProfileVersion(owner: unknown, baseVersion: unknown):
   if (version === null) return { status: "current" };
   const newer = await loadNewerProfile(user.id, version);
   return newer ? { status: "newer", ...newer } : { status: "current" };
+}
+
+/** Resposta de "Baixar meus dados": o arquivo, ou o motivo de não sair. */
+export type DataExportResult =
+  | { status: "ok"; data: DataExport }
+  | { status: "unauthorized" }
+  | { status: "account_changed" };
+
+/** Tudo o que a conta guarda no banco, para a pessoa baixar (lib/data-export.ts). */
+export async function exportMyData(owner: unknown): Promise<DataExportResult> {
+  const current = await getCurrentUser();
+  if (!current) return { status: "unauthorized" };
+  if (current.id !== owner) return { status: "account_changed" };
+  const [account] = await db
+    .select({ name: users.name, email: users.email, createdAt: users.createdAt })
+    .from(users)
+    .where(eq(users.id, current.id));
+  if (!account) return { status: "unauthorized" };
+  const [row] = await db.select().from(profiles).where(eq(profiles.userId, current.id)).limit(1);
+  return { status: "ok", data: buildDataExport(account, row ? toSaved(row).profile : null, new Date()) };
 }

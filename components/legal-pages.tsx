@@ -6,8 +6,9 @@ import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
 import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
-/** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-12-08";
+/** Data da última mudança em cada texto (`AAAA-MM-DD`). */
+const PRIVACY_UPDATED_AT = "2026-12-10";
+const TERMS_UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
 
@@ -62,29 +63,73 @@ export const PrivacyPage = () => (
       header={<Tabs current="privacidade" />}
       title="Privacidade"
       summary="O Vexora guarda a sua conta e o seu currículo num banco de dados, para você editar de qualquer aparelho. Aqui está o que fica guardado, quem recebe e como apagar."
-      updatedAt={UPDATED_AT}
+      updatedAt={PRIVACY_UPDATED_AT}
       sections={[
         {
+          id: "responsavel",
+          title: "Quem é o responsável",
+          content: (
+            <p>
+              O Vexora é mantido por Diego Natalo, como projeto pessoal. Ele é o responsável pelos dados da sua conta e
+              do seu currículo. Contato: <Contact />.
+            </p>
+          ),
+        },
+        {
           id: "o-que-fica-guardado",
-          title: "O que fica guardado",
+          title: "O que fica guardado, para quê e por quanto tempo",
           content: (
             <>
-              <p>
-                Da sua conta: <strong>nome e e-mail</strong>, e a senha, guardada só como hash (não dá para ler a senha
-                a partir dele). Para manter você conectado, também o endereço IP e o navegador de cada sessão. Para
-                limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta. Para confirmar
-                o seu e-mail ou trocar a senha, um código de uso único, apagado quando é usado ou quando vence.
-              </p>
-              <p>
-                Do currículo: tudo o que você preenche no editor, como nome, cargo desejado, cidade, telefone, e-mail,
-                links (LinkedIn, GitHub, portfólio), resumo, experiências, formação, cursos, idiomas e habilidades.
-              </p>
+              <ul className="list-disc space-y-3 pl-5">
+                <li>
+                  <strong>Conta:</strong> nome, e-mail e senha (guardada só como hash: não dá para ler a senha a partir
+                  dele), para você entrar. Base legal: execução de contrato. Até você excluir a conta.
+                </li>
+                <li>
+                  <strong>Currículo:</strong> tudo o que você preenche no editor, como nome, cargo desejado, cidade,
+                  telefone, e-mail, links (LinkedIn, GitHub, portfólio), resumo, experiências, formação, cursos,
+                  idiomas e habilidades, para você editar de qualquer aparelho e gerar o PDF. Base legal: execução de
+                  contrato. Até você mudar o texto ou excluir a conta.
+                </li>
+                <li>
+                  <strong>Sessão:</strong> o endereço IP e o navegador de cada sessão, para manter você conectado.
+                  Base legal: legítimo interesse (segurança). Até você sair ou até 30 dias sem uso. A sessão vencida
+                  é apagada automaticamente.
+                </li>
+                <li>
+                  <strong>Tentativas:</strong> uma contagem por endereço IP das tentativas de login e dos pedidos de
+                  e-mail, para barrar abusos. Ela não fica ligada à conta. Base legal: legítimo interesse
+                  (segurança). É apagada sozinha, em geral em poucos minutos e no máximo 1 dia depois da última
+                  tentativa.
+                </li>
+                <li>
+                  <strong>Links dos e-mails da conta:</strong> o de confirmar o e-mail vence em 24 horas e o de
+                  trocar a senha, em 1 hora. Base legal: execução de contrato. Depois de vencer, são apagados
+                  automaticamente, e saem na hora se você excluir a conta. O link de confirmação leva no endereço o
+                  seu e-mail e o id da conta, então eles aparecem no registro de acesso da hospedagem quando você
+                  abre o link.
+                </li>
+                <li>
+                  <strong>Cadastro sem confirmar:</strong> se o e-mail nunca for confirmado, o cadastro é apagado
+                  automaticamente depois de 7 dias.
+                </li>
+              </ul>
               <p>
                 Esses dados ficam num banco de dados Postgres, ligados à sua conta, e só são usados para o Vexora
-                funcionar. O PDF é gerado no seu navegador. No navegador ficam apenas o cookie de sessão e a escolha de
-                tema claro ou escuro.
+                funcionar. O PDF é gerado no seu navegador e não passa pelo servidor.
               </p>
             </>
+          ),
+        },
+        {
+          id: "dados-sensiveis",
+          title: "Dados sensíveis",
+          content: (
+            <p>
+              Não pedimos dados sensíveis, como saúde, deficiência, religião ou opinião política, nem CPF. Um currículo
+              não precisa deles. Se você escrever algum por conta própria (no resumo, por exemplo), ele fica guardado
+              como o resto do currículo, sem criptografia de ponta a ponta, até você apagar o texto ou excluir a conta.
+            </p>
           ),
         },
         {
@@ -102,28 +147,43 @@ export const PrivacyPage = () => (
           ),
         },
         {
+          id: "cookies",
+          title: "Cookies e dados no navegador",
+          content: (
+            <p>
+              O único cookie é o de sessão, <code>better-auth.session_token</code>, necessário para manter você
+              conectado. Ele dura até você sair ou até 30 dias sem uso, e os scripts da página não conseguem lê-lo. No
+              navegador fica também a escolha de tema claro ou escuro (<code>vexora:theme:v1</code>). Não usamos
+              estatísticas de visita, propaganda nem cookies de rastreamento.
+            </p>
+          ),
+        },
+        {
           id: "terceiros",
           title: "Quem mais recebe dados",
           content: (
             <>
+              <ul className="list-disc space-y-3 pl-5">
+                <li>
+                  <strong>Vercel</strong> (Vercel Inc., <strong>Estados Unidos</strong>): a hospedagem do site. Roda o
+                  servidor que lê e grava o currículo, em <strong>São Paulo</strong>, e registra dados técnicos de
+                  acesso (IP, navegador e a página pedida, inclusive os links dos e-mails) para entregar as páginas e
+                  evitar abusos.
+                </li>
+                <li>
+                  <strong>Neon</strong> (Neon Inc., <strong>Estados Unidos</strong>): o banco de dados, na região de{" "}
+                  <strong>São Paulo</strong>, onde ficam a conta e o currículo.
+                </li>
+                <li>
+                  <strong>Resend</strong> (<strong>Estados Unidos</strong>): entrega os e-mails da conta, o link para
+                  confirmar o e-mail e o link para trocar a senha. Recebe só o seu <strong>nome e e-mail</strong> e o
+                  conteúdo dessas mensagens. O Vexora não manda propaganda nem newsletter.
+                </li>
+              </ul>
               <p>
-                A <strong>Vercel</strong>, a hospedagem do site, que registra dados técnicos de acesso (como IP e
-                navegador) para entregar as páginas e roda o servidor que lê e grava o currículo, e o{" "}
-                <strong>Neon</strong>, onde fica o banco de dados. Os dois recebem os dados para o Vexora funcionar. O
-                banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são empresas estrangeiras e{" "}
-                <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte, manutenção e registros
-                técnicos (transferência internacional, LGPD, art. 33).
-              </p>
-              <p>
-                O <strong>Resend</strong>, que entrega os e-mails da conta: o link para confirmar o e-mail e o link
-                para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas mensagens,
-                e trata esses dados nos <strong>Estados Unidos</strong> (transferência internacional, LGPD, art. 33).
-                O Vexora não manda propaganda nem newsletter.
-              </p>
-              <p>
-                O único cookie é o de sessão, necessário para manter você conectado. Não usamos estatísticas de
-                visita, propaganda nem cookies de rastreamento, e não vendemos nem compartilhamos dados com mais
-                ninguém.
+                As três são empresas dos Estados Unidos e <strong>podem tratar dados fora do Brasil</strong>, por
+                exemplo em suporte, manutenção e registros técnicos (transferência internacional, LGPD, art. 33). Não
+                vendemos nem compartilhamos dados com mais ninguém.
               </p>
             </>
           ),
@@ -133,9 +193,9 @@ export const PrivacyPage = () => (
           title: "Cópia dos seus dados",
           content: (
             <p>
-              O botão &quot;Baixar PDF&quot; gera o currículo a qualquer momento. Se quiser uma cópia de tudo o que está
-              na sua conta, peça pelo contato abaixo, com o e-mail da conta. Enviamos os dados num arquivo para esse
-              mesmo e-mail.
+              O botão &quot;Baixar PDF&quot; gera o currículo a qualquer momento. Em &quot;Sua conta&quot;, no editor,
+              &quot;Baixar meus dados&quot; baixa um arquivo JSON com tudo o que fica guardado: o nome, o e-mail e a data
+              de criação da conta, e o currículo inteiro.
             </p>
           ),
         },
@@ -144,19 +204,27 @@ export const PrivacyPage = () => (
           title: "Como apagar",
           content: (
             <p>
-              No editor, &quot;Excluir conta&quot; (com a sua senha) apaga a conta e o currículo na hora, sem volta.
-              Cópias podem continuar por um tempo no histórico de recuperação do Neon e em cópias de segurança feitas
-              para manutenção. O contador de tentativas por IP não é apagado com a conta.
+              No editor, &quot;Excluir conta&quot; (com a sua senha) apaga na hora a conta, as sessões, os links de
+              e-mail e o currículo, sem volta. Cópias podem continuar por um período limitado no histórico de
+              recuperação do Neon, até sumirem sozinhas.
             </p>
           ),
         },
         {
-          id: "contato",
-          title: "Contato",
+          id: "direitos",
+          title: "Seus direitos e contato",
           content: (
-            <p>
-              Dúvidas sobre esta página: <Contact />.
-            </p>
+            <>
+              <p>
+                Pela LGPD (art. 18), você pode pedir para confirmar, ver, corrigir, levar ou apagar seus dados. No
+                próprio editor, você vê e corrige o currículo, baixa todos os dados (&quot;Baixar meus dados&quot;) e
+                exclui a conta.
+              </p>
+              <p>
+                Para o resto, como corrigir o nome ou o e-mail da conta, escreva para <Contact />, a partir do e-mail
+                da conta. Respondemos em até 15 dias. Quando esta página mudar, a data no topo muda junto.
+              </p>
+            </>
           ),
         },
       ]}
@@ -172,7 +240,7 @@ export const TermsPage = () => (
       header={<Tabs current="termos" />}
       title="Termos de uso"
       summary="As regras para usar o Vexora. Ao criar uma conta, você concorda com elas."
-      updatedAt={UPDATED_AT}
+      updatedAt={TERMS_UPDATED_AT}
       sections={[
         {
           id: "o-que-e",

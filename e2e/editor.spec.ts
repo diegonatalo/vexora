@@ -35,3 +35,21 @@ test("gera e baixa o PDF do currículo", async ({ page }, testInfo) => {
   const bytes = await readFile(file);
   expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
 });
+
+test("baixa os dados da conta num arquivo JSON", async ({ page }, testInfo) => {
+  await openEditor(page);
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Maria Souza");
+  await saved(page);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Baixar meus dados" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^vexora-meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(file);
+  const data = JSON.parse(await readFile(file, "utf8"));
+  expect(data).toMatchObject({ app: "vexora", version: 1, profile: { fullName: "Maria Souza" } });
+  expect(data.account.email).toMatch(/@/);
+  expect(Object.keys(data.account).sort()).toEqual(["createdAt", "email", "name"]);
+});

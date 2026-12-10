@@ -7,6 +7,8 @@ const authClient = vi.hoisted(() => ({
   deleteUser: vi.fn(),
 }));
 vi.mock("@/lib/auth-client", () => ({ authClient }));
+const exportMyData = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/data/actions", () => ({ exportMyData }));
 
 import { AccountCard } from "@/components/account-card";
 
@@ -20,6 +22,35 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+describe("AccountCard: baixar meus dados", () => {
+  it("baixa um JSON com o que veio do servidor", async () => {
+    const data = { app: "vexora", account: { name: "Ana" } };
+    exportMyData.mockResolvedValue({ status: "ok", data });
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:dados");
+    // o jsdom não tem createObjectURL
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Baixar meus dados" }));
+    expect(exportMyData).toHaveBeenCalledWith("ana");
+    expect(click).toHaveBeenCalled();
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(JSON.parse(await blob.text())).toEqual(data);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^vexora-meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
+    click.mockRestore();
+  });
+
+  it("com outra conta na aba, não baixa e avisa", async () => {
+    exportMyData.mockResolvedValue({ status: "account_changed" });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Baixar meus dados" }));
+    expect(click).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Outra conta entrou");
+    click.mockRestore();
+  });
 });
 
 describe("AccountCard", () => {

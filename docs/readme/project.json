@@ -116,7 +116,7 @@
     },
     {
       "title": "Conta e privacidade (LGPD)",
-      "desc": "E-mail confirmado por link e senha trocada pelo e-mail. Cada conta vê só o próprio currículo, e excluí-la com a senha apaga tudo."
+      "desc": "E-mail confirmado por link. Cada conta vê só o próprio currículo, baixa os dados em JSON e, excluída com a senha, apaga tudo."
     },
     {
       "title": "Em qualquer aparelho",
