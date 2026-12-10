@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode, type Ref } from "react";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
 import {
@@ -107,7 +107,13 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
 
       {formError && <FormError>{formError}</FormError>}
 
-      <button type="submit" disabled={!hydrated || pending} className={`${BUTTON.primary} mt-1 min-h-12`}>
+      {/* durante o envio, aria-disabled (não disabled): o foco fica no botão se der erro */}
+      <button
+        type="submit"
+        disabled={!hydrated}
+        aria-disabled={pending || undefined}
+        className={`${BUTTON.primary} mt-1 min-h-12`}
+      >
         {pending ? COPY[mode].pending : COPY[mode].submit}
       </button>
     </form>
@@ -115,8 +121,8 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
 };
 
 /** Erro de envio do formulário, lido pelo leitor de tela. */
-export const FormError = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="text-warn-ink bg-warn-bg flex items-start gap-2 rounded-xl px-4 py-3 text-sm">
+export const FormError = ({ children, ref }: { children: ReactNode; ref?: Ref<HTMLParagraphElement> }) => (
+  <p ref={ref} tabIndex={ref ? -1 : undefined} role="alert" className="text-warn-ink bg-warn-bg flex items-start gap-2 rounded-xl px-4 py-3 text-sm">
     <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />
     <span>{children}</span>
   </p>

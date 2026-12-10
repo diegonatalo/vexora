@@ -46,10 +46,10 @@ describe("VisibilityToggle", () => {
   it("item sem a marca conta como exibido e o interruptor desliga", async () => {
     render(
       <TestForm initial={{ languages: [{ language: "Inglês", level: "B2" } as never] }}>
-        <VisibilityToggle name="languages.0.visible" label="Exibir idioma 1 no CV" />
+        <VisibilityToggle name="languages.0.visible" item="idioma 1" />
       </TestForm>,
     );
-    const toggle = screen.getByRole("checkbox", { name: "Exibir idioma 1 no CV" });
+    const toggle = screen.getByRole("checkbox", { name: "Exibir no CV — idioma 1" });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     expect(values().languages[0].visible).toBe(false);

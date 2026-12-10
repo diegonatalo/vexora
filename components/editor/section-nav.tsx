@@ -48,7 +48,11 @@ export const SectionNav = ({
         />
       </div>
 
-      <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
+      {/*
+        `relative`: o texto `sr-only` de cada item (posição absoluta) fica preso à faixa que
+        rola. Sem isso, ele se posiciona pela página e a faz rolar de lado em 320 px (WCAG 1.4.10).
+      */}
+      <ul className="relative -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
         {SECTIONS.map(({ id, title }, i) => {
           const s = status[id];
           const isActive = id === active;

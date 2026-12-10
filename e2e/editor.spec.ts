@@ -14,7 +14,9 @@ test("salva o perfil na conta e mantém depois de recarregar", async ({ page }) 
 
 test("sem nome, não deixa baixar o PDF", async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeDisabled();
+  const button = page.getByRole("button", { name: "Baixar PDF" });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(button).toHaveAccessibleDescription("Preencha seu nome para baixar o PDF.");
 });
 
 test("gera e baixa o PDF do currículo", async ({ page }, testInfo) => {
@@ -24,7 +26,7 @@ test("gera e baixa o PDF do currículo", async ({ page }, testInfo) => {
   await saved(page);
 
   const button = page.getByRole("button", { name: "Baixar PDF" });
-  await expect(button).toBeEnabled({ timeout: 15_000 });
+  await expect(button).toHaveAttribute("aria-disabled", "false", { timeout: 15_000 });
   const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
   expect(download.suggestedFilename()).toBe("cv-joao-da-silva.pdf");
 

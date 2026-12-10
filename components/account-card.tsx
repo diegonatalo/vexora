@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON, KICKER } from "@/components/ui/styles";
@@ -22,13 +22,21 @@ export const AccountCard = ({ account }: { account: Account }) => {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [password, setPassword] = useState("");
+  /** Erro da exclusão, mostrado no diálogo e ligado ao campo da senha. */
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteErrorId = useId();
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const closeDelete = () => {
+    if (pending) return;
     setConfirmDelete(false);
     setPassword("");
+    setDeleteError(null);
   };
 
   const signOut = async () => {
+    // aria-disabled, não disabled: o botão pode estar com o foco quando o pedido termina
+    if (pending) return;
     setPending(true);
     setError(null);
     const { error } = await authClient.signOut().catch(() => ({ error: true }));
@@ -40,17 +48,23 @@ export const AccountCard = ({ account }: { account: Account }) => {
     leave();
   };
 
+  /**
+   * O diálogo fica aberto até a resposta: com a senha errada, o erro aparece nele, ligado
+   * ao campo, e o foco volta para a senha (o foco não cai no `<body>`).
+   */
   const deleteAccount = async () => {
-    const typed = password;
-    closeDelete();
+    if (pending) return;
     setPending(true);
     setError(null);
+    setDeleteError(null);
     const { error } = await authClient
-      .deleteUser({ password: typed, fetchOptions: { headers: { [ACCOUNT_HEADER]: account.id } } })
+      .deleteUser({ password, fetchOptions: { headers: { [ACCOUNT_HEADER]: account.id } } })
       .catch(() => ({ error: { code: "NETWORK" } }));
     if (error) {
       setPending(false);
-      setError(deleteErrorMessage(error.code));
+      setDeleteError(deleteErrorMessage(error.code));
+      passwordRef.current?.focus();
+      passwordRef.current?.select();
       return;
     }
     leave();
@@ -74,15 +88,15 @@ export const AccountCard = ({ account }: { account: Account }) => {
         </div>
       </div>
       <div className="mt-4 flex gap-1.5">
-        <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={signOut} disabled={pending}>
+        <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={signOut} aria-disabled={pending}>
           <Icon name="log-out" size={16} />
           Sair
         </button>
         <button
           type="button"
           className={`${BUTTON.ghost} text-danger hover:bg-danger-soft hover:text-danger flex-1 px-2.5 text-sm whitespace-nowrap`}
-          onClick={() => setConfirmDelete(true)}
-          disabled={pending}
+          onClick={() => !pending && setConfirmDelete(true)}
+          aria-disabled={pending}
         >
           Excluir conta
         </button>
@@ -101,19 +115,31 @@ export const AccountCard = ({ account }: { account: Account }) => {
           cancelLabel="Cancelar"
           onConfirm={deleteAccount}
           onCancel={closeDelete}
-          confirmDisabled={!password}
+          confirmDisabled={!password || pending}
         >
           <label htmlFor={passwordId} className="text-sm font-semibold">
             Sua senha
           </label>
           <input
+            ref={passwordRef}
             id={passwordId}
             type="password"
             autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setDeleteError(null);
+            }}
+            aria-invalid={deleteError ? true : undefined}
+            aria-describedby={deleteError ? deleteErrorId : undefined}
             className="border-field bg-sunken focus:border-accent focus:ring-accent/15 mt-1.5 min-h-11 w-full rounded-field border px-4 focus:ring-4 focus:outline-none"
           />
+          {deleteError && (
+            <p id={deleteErrorId} role="alert" className="text-warn-ink mt-2 flex items-start gap-1.5 text-sm">
+              <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />
+              <span>{deleteError}</span>
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </section>

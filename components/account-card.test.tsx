@@ -72,7 +72,17 @@ describe("AccountCard", () => {
   it("sem a senha, o botão de excluir fica desabilitado", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Excluir conta" }));
-    expect(screen.getByRole("alertdialog").querySelector("button[type=submit]")).toBeDisabled();
+    const submit = screen.getByRole("alertdialog").querySelector("button[type=submit]") as HTMLElement;
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(submit);
+    expect(authClient.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("o diálogo tem nome e descrição ligados", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Excluir conta" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Excluir sua conta?" });
+    expect(dialog).toHaveAccessibleDescription(/apagados para sempre/);
   });
 
   it("confirmar com a senha exclui a conta e sai do app", async () => {
@@ -92,5 +102,10 @@ describe("AccountCard", () => {
     await confirmWith("errada-123");
     expect(await screen.findByRole("alert")).toHaveTextContent("Senha incorreta");
     expect(assign).not.toHaveBeenCalled();
+    // o diálogo continua aberto, com o erro ligado à senha, que recebe o foco
+    const password = screen.getByLabelText("Sua senha");
+    expect(password).toHaveFocus();
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription(/Senha incorreta/);
   });
 });

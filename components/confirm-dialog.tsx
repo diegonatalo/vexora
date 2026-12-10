@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
@@ -14,6 +14,7 @@ type ConfirmDialogProps = {
   onCancel: () => void;
   /** Campos entre o texto e os botões (ex.: a senha para excluir a conta); Enter confirma. */
   children?: ReactNode;
+  /** Desliga o "confirmar" sem tirá-lo do Tab (`aria-disabled`): o clique e o Enter são ignorados. */
   confirmDisabled?: boolean;
 };
 
@@ -29,6 +30,8 @@ export const ConfirmDialog = ({
   confirmDisabled = false,
 }: ConfirmDialogProps) => {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   useFocusTrap(dialogRef, onCancel);
 
   return (
@@ -40,7 +43,9 @@ export const ConfirmDialog = ({
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
-        aria-label={title}
+        // o título dá o nome e o aviso é lido ao abrir, mesmo com o foco indo direto para um campo
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         onClick={(e) => e.stopPropagation()}
         className="border-line bg-surface shadow-pop w-full max-w-[420px] rounded-[20px] border p-6 sm:rounded-2xl"
       >
@@ -53,14 +58,16 @@ export const ConfirmDialog = ({
           <span aria-hidden="true" className="bg-danger-soft text-danger grid size-10 place-items-center rounded-field">
             <Icon name="trash" size={20} />
           </span>
-          <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] text-balance">{title}</h2>
-          <p className="text-ink-2 mt-2 text-pretty">{description}</p>
+          <h2 id={titleId} className="mt-4 text-[22px] font-semibold tracking-[-0.02em] text-balance">{title}</h2>
+          <p id={descriptionId} className="text-ink-2 mt-2 text-pretty">
+            {description}
+          </p>
           {children && <div className="mt-4">{children}</div>}
           <div className="mt-6 flex gap-2">
             <button type="button" onClick={onCancel} className={`${BUTTON.secondary} flex-1`}>
               {cancelLabel}
             </button>
-            <button type="submit" disabled={confirmDisabled} className={`${BUTTON.danger} flex-1`}>
+            <button type="submit" aria-disabled={confirmDisabled || undefined} className={`${BUTTON.danger} flex-1`}>
               {confirmLabel}
             </button>
           </div>

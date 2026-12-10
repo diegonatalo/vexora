@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { BrandLink } from "@/components/landing/brand-link";
 import { GRID, SampleSheet } from "@/components/landing/sample-sheet";
 import { Icon } from "@/components/ui/icons";
@@ -22,8 +22,8 @@ export const textLinkClass = "text-ink decoration-line-strong font-medium underl
  * largas, a folha de exemplo à direita.
  */
 export const AuthLayout = ({ children }: { children: ReactNode }) => (
-  <div className="grid min-h-full flex-1 lg:grid-cols-[1fr_1.05fr]">
-    <div className="flex min-h-full flex-col px-4 py-3 sm:px-8 sm:py-5">
+  <div className="grid min-h-full flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="flex min-h-full min-w-0 flex-col px-4 py-3 sm:px-8 sm:py-5">
       <header className="flex items-center gap-3">
         <BrandLink />
         <div className="ml-auto">
@@ -40,6 +40,7 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
           link.external ? (
             <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink py-2">
               {link.label}
+              <span className="sr-only"> (abre em nova aba)</span>
             </a>
           ) : (
             <Link key={link.href} href={link.href} className="text-muted hover:text-ink py-2">
@@ -84,9 +85,16 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-export const AuthHeading = ({ title, lead }: { title: string; lead?: ReactNode }) => (
+export const AuthHeading = ({ title, lead, ref }: { title: string; lead?: ReactNode; ref?: Ref<HTMLHeadingElement> }) => (
   <>
-    <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.035em] sm:text-[40px]">{title}</h1>
+    {/* com `ref`, o título recebe o foco quando a tela troca sem navegar */}
+    <h1
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      className="text-[34px] leading-tight font-semibold tracking-[-0.035em] outline-none sm:text-[40px]"
+    >
+      {title}
+    </h1>
     {lead && <p className="text-ink-2 mt-2.5 mb-7 text-pretty">{lead}</p>}
   </>
 );
@@ -99,11 +107,28 @@ export const AuthShell = ({ title, lead, children }: { title: string; lead?: Rea
   </AuthLayout>
 );
 
-/** Aviso de que deu certo (ou do que fazer agora), lido pelo leitor de tela. */
-export const AuthNotice = ({ children }: { children: ReactNode }) => (
-  <p role="status" className="bg-ok-soft text-ok-ink flex items-start gap-2 rounded-xl px-4 py-3 text-sm">
-    <Icon name="check" size={16} className="mt-0.5 shrink-0" />
-    <span>{children}</span>
+/**
+ * Aviso de que deu certo (ou do que fazer agora), lido pelo leitor de tela. Sem texto, a
+ * região fica no DOM mas escondida da vista: ela já existe quando o aviso chega. Com `ref`,
+ * pode receber o foco quando toma o lugar do formulário.
+ */
+export const AuthNotice = ({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLParagraphElement> }) => (
+  <p
+    ref={ref}
+    tabIndex={ref ? -1 : undefined}
+    role="status"
+    className={
+      children
+        ? "bg-ok-soft text-ok-ink flex items-start gap-2 rounded-xl px-4 py-3 text-sm"
+        : "sr-only"
+    }
+  >
+    {children ? (
+      <>
+        <Icon name="check" size={16} className="mt-0.5 shrink-0" />
+        <span>{children}</span>
+      </>
+    ) : null}
   </p>
 );
 

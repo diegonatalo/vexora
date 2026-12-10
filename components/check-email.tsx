@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/auth-form";
 import { AuthHeading, AuthNotice, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
 import { paths } from "@/lib/paths";
+import { SITE_NAME } from "@/lib/site";
 
 type Props = {
   email: string;
@@ -13,12 +14,28 @@ type Props = {
   reason: "sign-up" | "unverified";
 };
 
-/** Depois do cadastro (ou de entrar sem confirmar): o link está no e-mail. */
+/**
+ * Depois do cadastro (ou de entrar sem confirmar): o link está no e-mail. A tela troca
+ * sem navegar, então ela mesma leva o foco ao título (o leitor de tela lê "Confira seu
+ * e-mail") e ajusta o `<title>` da aba.
+ */
 export const CheckEmail = ({ email, reason }: Props) => {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+    const previous = document.title;
+    document.title = `Confira seu e-mail | ${SITE_NAME}`;
+    return () => {
+      document.title = previous;
+    };
+  }, []);
 
   const resend = async () => {
+    // aria-disabled, não disabled: o botão continua focado enquanto envia
+    if (state === "sending") return;
     setState("sending");
     setError(null);
     try {
@@ -34,6 +51,7 @@ export const CheckEmail = ({ email, reason }: Props) => {
   return (
     <>
       <AuthHeading
+        ref={headingRef}
         title="Confira seu e-mail"
         lead={
           <>
@@ -47,9 +65,10 @@ export const CheckEmail = ({ email, reason }: Props) => {
       />
       <div className="flex flex-col gap-5">
         <p className="text-muted text-sm">Não chegou? Veja a caixa de spam ou peça outro.</p>
-        {state === "sent" && <AuthNotice>Enviamos outro link. Ele pode levar alguns minutos para chegar.</AuthNotice>}
+        {/* a região de status existe antes do aviso, para o leitor de tela ler quando ele chega */}
+        <AuthNotice>{state === "sent" ? "Enviamos outro link. Ele pode levar alguns minutos para chegar." : null}</AuthNotice>
         {error && <FormError>{error}</FormError>}
-        <button type="button" onClick={resend} disabled={state === "sending"} className={primaryButtonClass}>
+        <button type="button" onClick={resend} aria-disabled={state === "sending"} className={primaryButtonClass}>
           {state === "sending" ? "Enviando…" : "Reenviar e-mail"}
         </button>
       </div>

@@ -170,7 +170,7 @@ describe("experiência", () => {
       screen.getByRole("button", { name: "Adicionar experiência" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("checkbox", { name: /Exibir experiência \d no CV/ }),
+      screen.getAllByRole("checkbox", { name: /Exibir no CV — experiência \d/ }),
     ).toHaveLength(5);
   });
 
@@ -183,7 +183,7 @@ describe("experiência", () => {
     });
     await jumpTo(user, "Certificações");
     const box = screen.getByRole("checkbox", {
-      name: "Exibir certificação 2 no CV",
+      name: "Exibir no CV — certificação 2",
     });
     expect(box).toBeChecked();
     await user.click(box);
@@ -296,12 +296,17 @@ describe("baixar PDF", () => {
   it("fica desabilitado sem nome e habilita ao preencher", async () => {
     const { user } = build();
     const button = screen.getByRole("button", { name: "Baixar PDF" });
-    expect(button).toBeDisabled();
+    // continua no Tab, com o motivo visível e ligado ao botão
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription("Preencha seu nome para baixar o PDF.");
+    expect(screen.getByText("Preencha seu nome para baixar o PDF.")).toBeVisible();
+    await user.click(button);
+    expect(prepareMock).not.toHaveBeenCalledWith(expect.objectContaining({ fullName: "" }));
     await user.type(
       screen.getByRole("textbox", { name: "Nome completo" }),
       "Ana",
     );
-    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-disabled", "false");
   });
 
   it("prepara o PDF com o perfil atual ao clicar e baixa o arquivo", async () => {
@@ -350,8 +355,9 @@ describe("baixar PDF", () => {
     // A análise (com debounce) marca que não cabe e bloqueia o botão.
     await screen.findByRole("alert", {}, { timeout: 2000 });
     const button = screen.getByRole("button", { name: "Baixar PDF" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("1 página"));
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(expect.stringContaining("1 página"));
+    await userEvent.click(button);
     expect(click).not.toHaveBeenCalled();
     click.mockRestore();
   });
