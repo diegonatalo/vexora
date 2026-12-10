@@ -105,6 +105,7 @@ export const EditorShell = ({
     mode: "onTouched",
   });
   const previewTitleId = useId();
+  const downloadReasonId = useId();
   const [active, setActive] = useState<SectionId>("personal");
   // Em telas estreitas só um painel aparece por vez (editar ou pré-visualizar).
   const [panel, setPanel] = useState<"edit" | "preview">("edit");
@@ -165,6 +166,8 @@ export const EditorShell = ({
   const [pdfError, setPdfError] = useState<string | null>(null);
 
   async function downloadPdf() {
+    // aria-disabled, não disabled: o botão fica no Tab e o motivo aparece ao lado
+    if (downloadBlocked) return;
     setDownloading(true);
     setPdfError(null);
     try {
@@ -216,10 +219,17 @@ export const EditorShell = ({
 
   const completedCount = SECTIONS.filter((x) => status[x.id].completed).length;
   const withoutName = !profile.fullName.trim();
+  const downloadBlocked = withoutName || downloading || doesNotFit;
+  /** Por que não dá para baixar agora: um texto visível, ligado ao botão. */
+  const downloadReason = withoutName
+    ? "Preencha seu nome para baixar o PDF."
+    : doesNotFit
+      ? "O CV passa de 1 página: enxugue o conteúdo para baixar."
+      : null;
 
   return (
     <FormProvider {...form}>
-      <header className="border-line bg-surface/90 sticky top-0 z-30 border-b backdrop-blur-md">
+      <header data-editor-header className="border-line bg-surface/90 sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex min-h-16 max-w-[1680px] flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
           <BrandLink wordmarkClassName="max-sm:hidden" />
           {profile.fullName.trim() && (
@@ -252,14 +262,9 @@ export const EditorShell = ({
             <button
               type="button"
               className={`${BUTTON.primary} px-3.5 sm:px-4`}
-              disabled={withoutName || downloading || doesNotFit}
-              title={
-                withoutName
-                  ? "Preencha seu nome para baixar o PDF"
-                  : doesNotFit
-                    ? "O CV passa de 1 página: enxugue o conteúdo para baixar"
-                    : undefined
-              }
+              aria-disabled={downloadBlocked}
+              aria-describedby={downloadReason ? downloadReasonId : undefined}
+              title={downloadReason ?? undefined}
               onClick={downloadPdf}
             >
               <Icon name="download" size={18} />
@@ -272,6 +277,11 @@ export const EditorShell = ({
               )}
             </button>
           </div>
+          {downloadReason && (
+            <p id={downloadReasonId} className="text-muted basis-full text-right text-[13px]">
+              {downloadReason}
+            </p>
+          )}
           {state === "conflict" && conflict && (
             <div
               role="alert"

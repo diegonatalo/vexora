@@ -86,8 +86,24 @@
   --shadow-sheet: 0 24px 48px -20px rgb(0 0 0 / 0.9);
 }
 
+/*
+ * O foco nunca fica escondido sob as barras fixas do editor (WCAG 2.4.11): o cabeçalho é
+ * sticky (~4rem, ~6rem com o aviso do PDF ou de conflito) e, abaixo de `xl`, a barra
+ * Editar/Prévia flutua embaixo (~4.75rem com a margem).
+ */
 html {
   scroll-behavior: smooth;
+}
+
+html:has([data-editor-header]) {
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: 6rem;
+}
+
+@media (width >= 80rem) {
+  html:has([data-editor-header]) {
+    scroll-padding-bottom: 1rem;
+  }
 }
 
 body {

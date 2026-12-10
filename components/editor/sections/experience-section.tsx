@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import { RemovalNotice, useItemRemoval } from "@/components/editor/item-removal";
 import { SortableItem, SortableList } from "@/components/editor/sortable";
 import {
   AddItem,
@@ -26,7 +28,7 @@ export const ExperienceSection = () => {
     getValues,
     formState: { errors },
   } = useFormContext<Profile>();
-  const { fields, append, remove, move } = useFieldArray({
+  const { fields, append, remove, move, insert } = useFieldArray({
     control,
     name: "experiences",
   });
@@ -44,6 +46,35 @@ export const ExperienceSection = () => {
       else fresh.delete(id);
       return fresh;
     });
+  const { listRef, addRef, notice, removeItem, clear } = useItemRemoval();
+
+  /**
+   * Recolher e reabrir trocam o card pelo botão (e vice-versa): o foco segue para o
+   * controle que ficou no lugar ("Experiência N" recolhida, ou "Recolher").
+   */
+  const setOpen = (id: string, open: boolean) => {
+    flushSync(() => toggle(id, open));
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-item-id="${id}"] button[aria-expanded="${open}"]`)
+      ?.focus();
+  };
+
+  const removeAt = (i: number, id: string) => {
+    const value = structuredClone(getValues(`experiences.${i}`));
+    removeItem({
+      index: i,
+      message: `Experiência ${i + 1} removida.`,
+      restoredMessage: `Experiência ${i + 1} restaurada.`,
+      remove: () => {
+        remove(i);
+        toggle(id, false);
+      },
+      restore: () => {
+        insert(i, value);
+        toggle(id, true);
+      },
+    });
+  };
 
   return (
     <>
@@ -58,7 +89,7 @@ export const ExperienceSection = () => {
           label="experiência"
           onMove={move}
         >
-          <div className="space-y-4">
+          <div ref={listRef} className="space-y-4">
             {fields.map((field, i) => {
               const error = errors.experiences?.[i];
               const experienceId = getValues(`experiences.${i}.id`);
@@ -73,26 +104,24 @@ export const ExperienceSection = () => {
                     opened.has(experienceId) ? (
                       <CardItem
                         title={`Experiência ${i + 1}`}
+                        itemId={experienceId}
                         aside="Mais recente primeiro"
                         removeLabel={`Remover experiência ${i + 1}`}
                         handle={handle}
                         visible={
                           <VisibilityToggle
                             name={`experiences.${i}.visible`}
-                            label={`Exibir experiência ${i + 1} no CV`}
+                            item={`experiência ${i + 1}`}
                           />
                         }
-                        onCollapse={() => toggle(experienceId, false)}
+                        onCollapse={() => setOpen(experienceId, false)}
                         collapseLabel={`Recolher experiência ${i + 1}`}
-                        onRemove={() => {
-                          remove(i);
-                          toggle(experienceId, false);
-                        }}
+                        onRemove={() => removeAt(i, experienceId)}
                       >
                         <ExperienceFields index={i} />
                       </CardItem>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-3">
+                      <div data-item data-item-id={experienceId} className="flex flex-wrap items-center gap-3">
                         {handle}
                         <CollapsedExperience
                           index={i}
@@ -103,11 +132,11 @@ export const ExperienceSection = () => {
                                 ? "Revise os campos"
                                 : undefined
                           }
-                          onOpen={() => toggle(experienceId, true)}
+                          onOpen={() => setOpen(experienceId, true)}
                         />
                         <VisibilityToggle
                           name={`experiences.${i}.visible`}
-                          label={`Exibir experiência ${i + 1} no CV`}
+                          item={`experiência ${i + 1}`}
                         />
                       </div>
                     )
@@ -117,9 +146,12 @@ export const ExperienceSection = () => {
             })}
           </div>
         </SortableList>
+        <RemovalNotice notice={notice} />
         <AddItem
+          ref={addRef}
           addText="Adicionar experiência"
           onAdd={() => {
+            clear();
             const newValue = createEmptyExperience();
             append(newValue);
             toggle(newValue.id, true);

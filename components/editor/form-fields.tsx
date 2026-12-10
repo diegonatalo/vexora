@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { Controller, useFormContext, type FieldPath } from "react-hook-form";
 import { TextField } from "@/components/ui/fields";
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -137,6 +137,7 @@ export const CardItem = ({
   visible,
   onCollapse,
   collapseLabel,
+  itemId,
   children,
 }: {
   title: string;
@@ -150,11 +151,13 @@ export const CardItem = ({
   /** Mostra o botão "Recolher" (card que pode ser recolhido). */
   onCollapse?: () => void;
   collapseLabel?: string;
+  /** Id do item, para achar o card dele e levar o foco até ele (ver item-removal.tsx). */
+  itemId?: string;
   children: ReactNode;
 }) => {
   const number = title.match(/\d+$/)?.[0];
   return (
-    <fieldset className="border-line-strong bg-surface rounded-card border p-4 sm:p-5">
+    <fieldset data-item data-item-id={itemId} className="border-line-strong bg-surface rounded-card border p-4 sm:p-5">
       <legend className="sr-only">{title}</legend>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
@@ -211,12 +214,15 @@ export const CardItem = ({
 export const AddItem = ({
   addText,
   onAdd,
+  ref,
 }: {
   addText: string;
   onAdd: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }) => {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onAdd}
       className="border-line-strong text-ink-2 hover:bg-sunken hover:text-ink rounded-card flex min-h-12 w-full items-center justify-center gap-2 border border-dashed font-medium transition duration-150"
@@ -233,11 +239,14 @@ export const AddItem = ({
  */
 export const VisibilityToggle = ({
   name,
-  label,
+  item,
 }: {
   name: FieldPath<Profile>;
-  /** Nome acessível único, ex.: "Exibir certificação 2 no CV". */
-  label: string;
+  /**
+   * Qual item, ex.: "certificação 2". O nome acessível começa pelo texto visível
+   * ("Exibir no CV — certificação 2"), para quem usa comando de voz (WCAG 2.5.3).
+   */
+  item: string;
 }) => {
   const { control } = useFormContext<Profile>();
   return (
@@ -250,17 +259,20 @@ export const VisibilityToggle = ({
             <input
               type="checkbox"
               className="peer sr-only"
-              aria-label={label}
+              aria-label={`Exibir no CV — ${item}`}
               checked={field.value !== false}
               onChange={(e) => field.onChange(e.target.checked)}
               onBlur={field.onBlur}
               ref={field.ref}
             />
-            <span className="bg-line-strong peer-checked:bg-ink peer-focus-visible:outline-ink absolute inset-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
+            {/* desligado, o trilho tem 3:1 ou mais contra o cartão (WCAG 1.4.11) */}
+            <span className="bg-field peer-checked:bg-ink peer-focus-visible:outline-ink absolute inset-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
             <span className="bg-surface absolute top-1 left-1 size-4 rounded-full shadow-sm transition-transform peer-checked:translate-x-5" />
           </span>
-          <span aria-hidden="true" className="hidden sm:inline">
-            Exibir no CV
+          {/* no celular um texto curto, para o interruptor nunca ficar sem rótulo visível */}
+          <span aria-hidden="true">
+            <span className="sm:hidden">No CV</span>
+            <span className="max-sm:hidden">Exibir no CV</span>
           </span>
         </label>
       )}

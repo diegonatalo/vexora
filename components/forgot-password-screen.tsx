@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Field, FormError } from "@/components/auth-form";
 import { AuthNotice, AuthShell, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
@@ -18,6 +18,12 @@ export const ForgotPasswordScreen = () => {
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // o aviso toma o lugar do formulário (e do botão focado): o foco vai para ele
+  useEffect(() => {
+    if (sentTo) noticeRef.current?.focus();
+  }, [sentTo]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,7 +54,7 @@ export const ForgotPasswordScreen = () => {
     >
       {sentTo ? (
         // a mesma resposta com ou sem conta, para a tela não revelar quem tem conta
-        <AuthNotice>
+        <AuthNotice ref={noticeRef}>
           Se existir uma conta com <strong className="font-semibold">{sentTo}</strong>, o link já está a caminho. Ele
           vale por 1 hora. Não chegou? Veja a caixa de spam.
         </AuthNotice>
@@ -71,7 +77,7 @@ export const ForgotPasswordScreen = () => {
             }}
           />
           {formError && <FormError>{formError}</FormError>}
-          <button type="submit" disabled={!hydrated || pending} className={primaryButtonClass}>
+          <button type="submit" disabled={!hydrated} aria-disabled={pending || undefined} className={primaryButtonClass}>
             {pending ? "Enviando…" : "Enviar link"}
           </button>
         </form>

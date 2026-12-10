@@ -24,6 +24,8 @@ describe("EducationSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remover formação 1" }));
     expect(values().educations).toHaveLength(1);
     expect(values().educations[0].course).toBe("ADS");
+    expect(screen.getByText("Formação 1 removida.")).toHaveAttribute("role", "status");
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("'Ainda cursando' desabilita a data de fim", async () => {
@@ -115,5 +117,51 @@ describe("ExperienceSection", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Remover experiência 1" }));
     expect(values().experiences).toEqual([]);
+  });
+
+  it("recolher e reabrir mantêm o foco no item", async () => {
+    const a = createEmptyExperience();
+    render(
+      <TestForm initial={{ experiences: [a] }}>
+        <ExperienceSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Recolher experiência 1" }));
+    expect(screen.getByRole("button", { name: /Experiência 1/ })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: /Experiência 1/ }));
+    expect(screen.getByRole("button", { name: "Recolher experiência 1" })).toHaveFocus();
+  });
+
+  it("remover avisa, leva o foco ao item seguinte e pode ser desfeito", async () => {
+    const a = { ...createEmptyExperience(), jobTitle: "Dev" };
+    const b = { ...createEmptyExperience(), jobTitle: "Estagiária" };
+    render(
+      <TestForm initial={{ experiences: [a, b] }}>
+        <ExperienceSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remover experiência 1" }));
+    expect(screen.getByText("Experiência 1 removida.")).toHaveAttribute("role", "status");
+    expect(values().experiences.map((e: { jobTitle: string }) => e.jobTitle)).toEqual(["Estagiária"]);
+    // a que era a 2 ficou no lugar: o foco vai para ela, não para o <body>
+    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.getByRole("button", { name: /Experiência 1.*Estagiária/ })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(values().experiences.map((e: { jobTitle: string }) => e.jobTitle)).toEqual(["Dev", "Estagiária"]);
+    expect(values().experiences[0].id).toBe(a.id);
+    expect(screen.getByText("Experiência 1 restaurada.")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("button", { name: "Recolher experiência 1" })).toBeInTheDocument();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("remover o último item leva o foco a Adicionar", async () => {
+    render(
+      <TestForm initial={{ experiences: [createEmptyExperience()] }}>
+        <ExperienceSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remover experiência 1" }));
+    expect(screen.getByRole("button", { name: "Adicionar experiência" })).toHaveFocus();
   });
 });

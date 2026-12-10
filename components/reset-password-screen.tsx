@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field, FormError, PasswordToggle } from "@/components/auth-form";
 import { AuthFooter, AuthNotice, AuthShell, BackToSignIn, primaryButtonClass, textLinkClass } from "@/components/auth-shell";
 import { useSearchParams } from "@/hooks/use-search-params";
@@ -20,20 +20,26 @@ export const ResetPasswordScreen = () => {
   const token = params?.get("token") ?? null;
   const [done, setDone] = useState(false);
   const [expired, setExpired] = useState(false);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  // o aviso toma o lugar do formulário (e do botão focado) depois do envio: o foco vai para ele
+  useEffect(() => {
+    if (done || expired) messageRef.current?.focus();
+  }, [done, expired]);
 
   const body = () => {
     if (params === null) return null; // antes de hidratar, ainda sem a URL
     if (done)
       return (
         <>
-          <AuthNotice>Senha alterada. Os outros aparelhos saíram da conta; entre com a senha nova.</AuthNotice>
+          <AuthNotice ref={messageRef}>Senha alterada. Os outros aparelhos saíram da conta; entre com a senha nova.</AuthNotice>
           <BackToSignIn label="Entrar" />
         </>
       );
     if (!token || expired)
       return (
         <>
-          <FormError>{EXPIRED}</FormError>
+          <FormError ref={messageRef}>{EXPIRED}</FormError>
           <AuthFooter>
             <Link href={paths.forgotPassword} className={textLinkClass}>
               Pedir um link novo
@@ -102,7 +108,7 @@ const NewPasswordForm = ({ token, onDone, onExpired }: FormProps) => {
         trailing={<PasswordToggle shown={shown} onToggle={() => setShown((v) => !v)} />}
       />
       {formError && <FormError>{formError}</FormError>}
-      <button type="submit" disabled={pending} className={primaryButtonClass}>
+      <button type="submit" aria-disabled={pending || undefined} className={primaryButtonClass}>
         {pending ? "Salvando…" : "Salvar senha"}
       </button>
     </form>
