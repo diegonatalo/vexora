@@ -1,12 +1,14 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
+import { consumeRateLimit } from "@/lib/account-rate-limit";
 import { buildDataExport, type DataExport } from "@/lib/data-export";
 import { db } from "@/lib/db";
 import { profiles, user as users } from "@/lib/db/schema";
 import { loadNewerProfile, toSaved } from "@/lib/data/queries";
 import { parseProfileInput, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import { getCurrentUser } from "@/lib/session";
+import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
 
 /*
  * Cada ação confere a sessão de novo e valida o que chegou: elas são endpoints
@@ -16,6 +18,9 @@ import { getCurrentUser } from "@/lib/session";
  * O primeiro argumento é a conta para a qual a tela foi carregada. Ele não dá
  * acesso a nada: só faz a ação recusar quando outra conta entrou em outra aba,
  * em vez de gravar o currículo de uma pessoa na conta da outra.
+ *
+ * Cada salvamento conta no limite da conta (`WRITE_RATE`, `lib/account-rate-limit.ts`)
+ * antes de validar ou gravar: passando dele, a ação devolve `busy` sem tocar no perfil.
  */
 
 /**
@@ -29,6 +34,7 @@ export async function saveProfile(owner: unknown, input: unknown, baseVersion: u
   if (!user) return { status: "unauthorized" };
   if (user.id !== owner) return { status: "account_changed" };
   const userId = user.id;
+  if (!(await consumeRateLimit(writeLimitKey(userId), WRITE_RATE))) return { status: "busy" };
   const profile = parseProfileInput(input);
   const version = parseVersion(baseVersion);
   if (!profile || version === null) return { status: "invalid" };

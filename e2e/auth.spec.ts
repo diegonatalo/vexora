@@ -41,7 +41,7 @@ test("cria a conta pela tela, confirma pelo e-mail, e o currículo fica na conta
   await saved(page);
 
   await expect(page.getByRole("main").getByText(email)).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/app");
   await expect(page).toHaveURL("/entrar");
@@ -108,6 +108,28 @@ test("excluir a conta apaga tudo e não deixa entrar de novo", async ({ page, ba
   await page.goto("/entrar");
   await signIn(page, email);
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+});
+
+test("sair de todos os aparelhos encerra a sessão dos outros navegadores", async ({ page, browser, baseURL }) => {
+  // outro aparelho, com a mesma conta aberta
+  const other = await browser.newContext({ baseURL });
+  const email = await signUpByApi(other.request, baseURL!);
+  const otherPage = await other.newPage();
+  await otherPage.goto("/app");
+  await expect(otherPage.getByRole("textbox", { name: "Nome completo" })).toBeVisible();
+
+  await page.goto("/entrar");
+  await signIn(page, email);
+  await expect(page).toHaveURL("/app");
+  await saved(page);
+  await page.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
+  await expect(page).toHaveURL("/");
+
+  await page.goto("/app");
+  await expect(page).toHaveURL("/entrar");
+  await otherPage.goto("/app");
+  await expect(otherPage).toHaveURL("/entrar");
+  await other.close();
 });
 
 test("excluir a conta com a senha errada não apaga nada", async ({ page, baseURL }) => {

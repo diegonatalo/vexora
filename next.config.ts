@@ -4,9 +4,6 @@ import { securityHeaders } from "@/lib/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
   cacheComponents: true,
   partialPrefetching: true,
   redirects: async () => REDIRECTS,

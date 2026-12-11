@@ -146,6 +146,18 @@ describe("useProfileSave", () => {
     expect(result.current.state).toBe("saved");
   });
 
+  it("salvamento demais em pouco tempo avisa, guarda o pendente e tenta de novo na próxima edição", async () => {
+    save.mockResolvedValueOnce({ status: "busy" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("busy");
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("AB"), 3);
+    expect(result.current.state).toBe("saved");
+  });
+
   it("se falhar, mostra o erro e tenta de novo na próxima edição", async () => {
     save.mockRejectedValueOnce(new Error("offline"));
     const { result } = setup();

@@ -52,6 +52,7 @@ const STATE_TEXT: Record<SaveState | "loading", string> = {
   unauthorized: "Sessão expirada",
   account_changed: "Outra conta entrou",
   invalid: "Não foi possível salvar",
+  busy: "Não foi possível salvar",
 };
 
 const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
@@ -359,6 +360,15 @@ export const EditorShell = ({
             >
               <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
               Não foi possível salvar: o currículo passou do tamanho máximo ou tem um dado que não é aceito. Revise a última alteração.
+            </p>
+          )}
+          {state === "busy" && (
+            <p
+              role="alert"
+              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
+            >
+              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+              Foram muitos salvamentos em pouco tempo, e a última alteração não foi salva. Espere um minuto: a próxima edição tenta de novo.
             </p>
           )}
           {state === "error" && (

@@ -35,9 +35,10 @@ const monthYearDate = z.string().refine((v) => v === "" || DATE_MM_YYYY.test(v),
   message: "Use o formato MM/AAAA, por exemplo 03/2022.",
 });
 
+// só http(s): um `javascript:` ou `data:` salvo viraria XSS em qualquer tela que mostrasse o link cru
 const optionalUrl = z.union([
   z.literal(""),
-  z.url({ message: "Informe uma URL válida." }),
+  z.url({ protocol: /^https?$/, message: "Informe uma URL válida." }),
 ]);
 
 /** Valida datas de início/fim: se `atual`, ignora o fim; senão exige início <= fim. */
