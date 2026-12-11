@@ -26,7 +26,7 @@ const download = (content: string, type: string, name: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-/** A conta logada, com Baixar meus dados, Sair e Excluir conta (que pede a senha). */
+/** A conta logada, com Baixar meus dados, Sair, Sair de todos os aparelhos e Excluir conta (que pede a senha). */
 export const AccountCard = ({ account }: { account: Account }) => {
   const titleId = useId();
   const passwordId = useId();
@@ -46,12 +46,17 @@ export const AccountCard = ({ account }: { account: Account }) => {
     setDeleteError(null);
   };
 
-  const signOut = async () => {
+  /**
+   * Sai da conta. `everywhere` encerra antes as sessões dos outros aparelhos (um celular
+   * perdido, um computador emprestado): sem cache da sessão no cookie, elas caem na hora.
+   */
+  const signOut = async (everywhere = false) => {
     // aria-disabled, não disabled: o botão pode estar com o foco quando o pedido termina
     if (pending) return;
     setPending(true);
     setError(null);
-    const { error } = await authClient.signOut().catch(() => ({ error: true }));
+    const others = everywhere ? await authClient.revokeOtherSessions().catch(() => ({ error: true })) : { error: null };
+    const { error } = others.error ? others : await authClient.signOut().catch(() => ({ error: true }));
     if (error) {
       setPending(false);
       setError("Não foi possível sair. Verifique sua conexão e tente de novo.");
@@ -131,7 +136,7 @@ export const AccountCard = ({ account }: { account: Account }) => {
         Baixar meus dados
       </button>
       <div className="mt-1.5 flex gap-1.5">
-        <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={signOut} aria-disabled={pending}>
+        <button type="button" className={`${BUTTON.secondary} flex-1 px-2.5 text-sm whitespace-nowrap`} onClick={() => signOut()} aria-disabled={pending}>
           <Icon name="log-out" size={16} />
           Sair
         </button>
@@ -144,6 +149,15 @@ export const AccountCard = ({ account }: { account: Account }) => {
           Excluir conta
         </button>
       </div>
+      <button
+        type="button"
+        className={`${BUTTON.secondary} mt-1.5 w-full px-2.5 text-sm whitespace-nowrap`}
+        onClick={() => signOut(true)}
+        aria-disabled={pending}
+      >
+        <Icon name="log-out" size={16} />
+        Sair de todos os aparelhos
+      </button>
       {error && (
         <p role="alert" className="text-warn-ink mt-3 flex items-start gap-1.5 text-sm">
           <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />

@@ -12,8 +12,17 @@ import type { Profile } from "@/lib/schema";
  * - `unauthorized`: a sessão acabou; é preciso entrar de novo.
  * - `account_changed`: outra conta entrou neste navegador; é preciso recarregar.
  * - `invalid`: o currículo não passou na validação do servidor (ex.: grande demais).
+ * - `busy`: salvamentos demais em pouco tempo (limite da conta); a próxima edição tenta de novo.
  */
-export type SaveState = "saving" | "saved" | "error" | "conflict" | "unauthorized" | "account_changed" | "invalid";
+export type SaveState =
+  | "saving"
+  | "saved"
+  | "error"
+  | "conflict"
+  | "unauthorized"
+  | "account_changed"
+  | "invalid"
+  | "busy";
 
 const SAVE_DELAY_MS = 600;
 
@@ -110,11 +119,11 @@ export function useProfileSave(
           stop(result.status, profile);
           return;
         }
-        if (result.status === "invalid") {
+        if (result.status === "invalid" || result.status === "busy") {
           // não para: a próxima edição (ex.: apagar o texto colado) tenta de novo
           pending.current = pending.current ?? profile;
           failed.current = true;
-          setState("invalid");
+          setState(result.status);
           return;
         }
         unconfirmed.current = null;

@@ -8,14 +8,16 @@ export type SavedProfile = { profile: Profile; version: number };
  * Resposta de um salvamento. Os casos esperados voltam como resultado (não como erro),
  * para a tela mostrar a saída certa: no conflito vem o que está salvo, para a pessoa
  * escolher sem perder o que digitou; sessão expirada, outra conta e dado inválido têm
- * cada um a sua mensagem. Só falha inesperada (rede, banco) chega como exceção.
+ * cada um a sua mensagem; `busy` é salvamento demais em pouco tempo (`WRITE_RATE`).
+ * Só falha inesperada (rede, banco) chega como exceção.
  */
 export type SaveResult =
   | { status: "saved"; version: number }
   | { status: "conflict"; version: number; profile: Profile }
   | { status: "unauthorized" }
   | { status: "account_changed" }
-  | { status: "invalid" };
+  | { status: "invalid" }
+  | { status: "busy" };
 
 /**
  * Resposta da conferência feita quando a aba volta ao primeiro plano: `current` se a

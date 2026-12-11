@@ -7,7 +7,7 @@ import { BUTTON } from "@/components/ui/styles";
 import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-10";
+const PRIVACY_UPDATED_AT = "2026-12-11";
 const TERMS_UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
@@ -98,9 +98,15 @@ export const PrivacyPage = () => (
                 </li>
                 <li>
                   <strong>Tentativas:</strong> uma contagem por endereço IP das tentativas de login e dos pedidos de
-                  e-mail, para barrar abusos. Ela não fica ligada à conta. Base legal: legítimo interesse
-                  (segurança). É apagada sozinha, em geral em poucos minutos e no máximo 1 dia depois da última
+                  e-mail, para barrar abusos. Ela não fica ligada à conta. Os e-mails da conta também têm uma
+                  contagem por destinatário, guardada só como hash do endereço. Base legal: legítimo interesse
+                  (segurança). São apagadas sozinhas, em geral em poucos minutos e no máximo 1 dia depois da última
                   tentativa.
+                </li>
+                <li>
+                  <strong>Contagem de salvamentos:</strong> só o número de salvamentos do currículo no último minuto,
+                  ligado à conta, para limitar o volume de gravações. Base legal: legítimo interesse (segurança). É
+                  apagada sozinha 1 dia depois do último salvamento, e na hora se você excluir a conta.
                 </li>
                 <li>
                   <strong>Links dos e-mails da conta:</strong> o de confirmar o e-mail vence em 24 horas e o de

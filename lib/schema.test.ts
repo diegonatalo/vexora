@@ -22,6 +22,20 @@ describe("perfilSchema", () => {
     expect(paths).toContain("links.linkedin");
   });
 
+  it("os links só aceitam http e https", () => {
+    const linkedin = (url: string) => {
+      const profile = createEmptyProfile();
+      profile.links.linkedin = url;
+      return profileSchema.safeParse(profile).success;
+    };
+    expect(linkedin("https://www.linkedin.com/in/ana")).toBe(true);
+    expect(linkedin("http://ana.dev")).toBe(true);
+    expect(linkedin("javascript:alert(1)")).toBe(false);
+    expect(linkedin("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(linkedin("file:///etc/passwd")).toBe(false);
+    expect(linkedin("ftp://ana.dev")).toBe(false);
+  });
+
   it("não limita a quantidade de itens das listas", () => {
     const profile = createEmptyProfile();
     profile.experiences = Array.from({ length: 8 }, createEmptyExperience);

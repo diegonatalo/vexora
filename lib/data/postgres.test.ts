@@ -6,6 +6,7 @@ import { assertDevDatabase } from "@/lib/dev-database";
 import { sameProfile } from "@/lib/profile-input";
 import { createEmptyProfile, type Profile } from "@/lib/schema";
 import type { Account } from "@/types/account";
+import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
 
 /*
  * saveProfile, checkProfileVersion e loadProfile contra um Postgres de verdade: a regra
@@ -46,7 +47,7 @@ vi.mock("@/lib/session", () => ({ getCurrentUser: async () => session.user }));
 import { checkProfileVersion, saveProfile } from "@/lib/data/actions";
 import { loadProfile } from "@/lib/data/queries";
 import { db } from "@/lib/db";
-import { profiles, user } from "@/lib/db/schema";
+import { profiles, rateLimit, user } from "@/lib/db/schema";
 
 const ana: Account = { id: "ana", name: "Ana", email: "ana@example.com" };
 const bia: Account = { id: "bia", name: "Bia", email: "bia@example.com" };
@@ -141,6 +142,29 @@ describe.skipIf(!url || sameAsApp)("dados do currículo no Postgres", () => {
       session.user = bia;
       expect(await saveProfile(ana.id, named(profile, "X"), version)).toEqual({ status: "account_changed" });
       expect((await rowOf(ana.id)).version).toBe(1);
+    });
+
+    it("passando do limite de salvamentos da conta, devolve busy sem gravar; a outra conta segue", async () => {
+      const { profile, version } = await loadProfile(ana.id);
+      await loadProfile(bia.id);
+      // a conta já gastou a janela inteira
+      await db
+        .insert(rateLimit)
+        .values({ id: "r1", key: writeLimitKey(ana.id), count: WRITE_RATE.max, lastRequest: Date.now() });
+
+      expect(await saveProfile(ana.id, named(profile, "Script"), version)).toEqual({ status: "busy" });
+      expect((await rowOf(ana.id)).version).toBe(1);
+
+      session.user = bia;
+      const other = await loadProfile(bia.id);
+      expect(await saveProfile(bia.id, named(other.profile, "Bia"), other.version)).toMatchObject({ status: "saved" });
+    });
+
+    it("cada salvamento conta no limite da conta", async () => {
+      const { profile, version } = await loadProfile(ana.id);
+      await saveProfile(ana.id, named(profile, "Ana"), version);
+      const [row] = await db.select().from(rateLimit).where(eq(rateLimit.key, writeLimitKey(ana.id)));
+      expect(row.count).toBe(1);
     });
 
     it("recusa versão inválida e perfil que não é currículo", async () => {
