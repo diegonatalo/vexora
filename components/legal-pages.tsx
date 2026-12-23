@@ -7,7 +7,7 @@ import { BUTTON } from "@/components/ui/styles";
 import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-11";
+const PRIVACY_UPDATED_AT = "2026-12-23";
 const TERMS_UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
@@ -182,7 +182,7 @@ export const PrivacyPage = () => (
                 </li>
                 <li>
                   <strong>Resend</strong> (<strong>Estados Unidos</strong>): entrega os e-mails da conta, o link para
-                  confirmar o e-mail e o link para trocar a senha. Recebe só o seu <strong>nome e e-mail</strong> e o
+                  confirmar o e-mail e o link para trocar a senha. Recebe só o seu <strong>e-mail</strong> e o
                   conteúdo dessas mensagens. O Vexora não manda propaganda nem newsletter.
                 </li>
               </ul>
