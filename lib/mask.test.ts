@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
+  changePhone,
   limitText,
   maskMonthYear,
   maskPhone,
@@ -76,10 +77,34 @@ describe("mascaraTelefone", () => {
   it.each(["+5511987654321", "5511987654321", "011987654321", "11987654321"])(
     "dá o mesmo número digitando %s tecla por tecla",
     (typed) => {
-      const value = [...typed].reduce((shown, key) => maskPhone(shown + key), "");
+      const value = [...typed].reduce((shown, key) => changePhone(shown, shown + key), "");
       expect(value).toBe("(11) 98765-4321");
     },
   );
+});
+
+describe("changePhone", () => {
+  it.each([
+    ["(11) 98765-4321", "(11) 987650-4321"],
+    ["(11) 98765-4321", "(11) 98765-43219"],
+    ["(11) 98765-4321", "0(11) 98765-4321"],
+    ["(55) 98765-4321", "(55) 987165-4321"],
+  ])("número completo %j não aceita o dígito a mais de %j", (shown, input) => {
+    expect(changePhone(shown, input)).toBe(shown);
+  });
+
+  it.each([
+    // fixo com 10 dígitos ainda cresce
+    ["(11) 3456-7890", "(11) 93456-7890", "(11) 93456-7890"],
+    // apagar e trocar um dígito
+    ["(11) 98765-4321", "(11) 9876-4321", "(11) 9876-4321"],
+    ["(11) 98765-4321", "(11) 98769-4321", "(11) 98769-4321"],
+    // outro número colado por cima do completo
+    ["(11) 98765-4321", "+55 (21) 91234-5678", "(21) 91234-5678"],
+    ["(11) 98765-4321", "021 91234-5678", "(21) 91234-5678"],
+  ])("%j com %j vira %j", (shown, input, expected) => {
+    expect(changePhone(shown, input)).toBe(expected);
+  });
 });
 
 describe("links", () => {

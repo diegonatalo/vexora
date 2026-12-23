@@ -44,6 +44,25 @@ export function maskPhone(input: string): string {
   return d.length <= middle ? start : `${start}-${d.slice(middle)}`;
 }
 
+/** `input` é `shown` com um dígito a mais, em qualquer posição? */
+function addsOneDigit(shown: string, input: string): boolean {
+  if (input.length !== shown.length + 1) return false;
+  let at = 0;
+  while (at < shown.length && shown[at] === input[at]) at++;
+  return /\d/.test(input[at]) && input.slice(at + 1) === shown.slice(at);
+}
+
+/**
+ * O telefone depois de uma mudança no campo: com o número completo (11 dígitos), um
+ * dígito a mais não entra, em vez de empurrar o último para fora. "(55) 1..." ainda
+ * não está completo: é o país de um número digitado sem o "+".
+ */
+export function changePhone(shown: string, input: string): string {
+  const digits = shown.replace(/\D/g, "");
+  const complete = digits.length === 11 && !/^55[^9]/.test(digits);
+  return complete && addsOneDigit(shown, input) ? shown : maskPhone(input);
+}
+
 const HAS_SCHEMA = /^https?:\/\//i;
 
 /** Parece um endereço (e não só o usuário)? Tem esquema, ponto ou barra. */

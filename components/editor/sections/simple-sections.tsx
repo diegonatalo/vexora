@@ -6,7 +6,7 @@ import { LimitedField, SectionHeader } from "@/components/editor/form-fields";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
-  maskPhone,
+  changePhone,
   normalizeSocialProfile,
   normalizeSite,
 } from "@/lib/mask";
@@ -62,7 +62,7 @@ export const PersonalDataSection = () => {
                 value={field.value}
                 onBlur={field.onBlur}
                 onChange={(e) =>
-                  field.onChange(maskPhone(e.target.value))
+                  field.onChange(changePhone(field.value, e.target.value))
                 }
               />
             )}

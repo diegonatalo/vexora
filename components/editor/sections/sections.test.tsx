@@ -84,6 +84,18 @@ describe("PersonalDataSection", () => {
     expect(screen.getByLabelText("Telefone")).toHaveValue("(11) 98765-4321");
     expect(values().phone).toBe("(11) 98765-4321");
   });
+
+  it("um dígito digitado no meio do telefone completo não tira o último", async () => {
+    render(
+      <TestForm initial={{ phone: "(11) 98765-4321" }}>
+        <PersonalDataSection />
+      </TestForm>,
+    );
+    const phone = screen.getByLabelText("Telefone");
+    await userEvent.type(phone, "0", { initialSelectionStart: 7, initialSelectionEnd: 7 });
+    expect(phone).toHaveValue("(11) 98765-4321");
+    expect(values().phone).toBe("(11) 98765-4321");
+  });
 });
 
 describe("SummarySection", () => {
