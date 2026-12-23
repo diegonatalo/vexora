@@ -85,6 +85,23 @@ describe("PersonalDataSection", () => {
     expect(values().phone).toBe("(11) 98765-4321");
   });
 
+  it("o telefone de outro país fica como foi escrito, no campo e no que é salvo", async () => {
+    render(
+      <TestForm>
+        <PersonalDataSection />
+      </TestForm>,
+    );
+    const phone = screen.getByLabelText("Telefone");
+    await userEvent.type(phone, "+351 912 345 678");
+    expect(phone).toHaveValue("+351 912 345 678");
+    expect(parseProfileInput(values())?.phone).toBe("+351 912 345 678");
+
+    await userEvent.clear(phone);
+    await userEvent.paste("+351 912 345 678, ramal 1234567890");
+    expect(phone).toHaveValue("+351 912 345 678, ramal 123456");
+    expect(phone).toHaveAccessibleDescription(/Limite de 30 caracteres atingido/);
+  });
+
   it("um dígito digitado no meio do telefone completo não tira o último", async () => {
     render(
       <TestForm initial={{ phone: "(11) 98765-4321" }}>

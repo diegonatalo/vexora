@@ -2,7 +2,7 @@
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { TextField } from "@/components/ui/fields";
-import { LimitedField, SectionHeader } from "@/components/editor/form-fields";
+import { LimitedField, limitNotice, SectionHeader } from "@/components/editor/form-fields";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
@@ -56,6 +56,7 @@ export const PersonalDataSection = () => {
                 type="tel"
                 autoComplete="tel"
                 placeholder="[(00) 00000-0000]"
+                notice={limitNotice(field.value, TEXT_LIMITS.phone)}
                 error={errors.phone?.message}
                 name={field.name}
                 ref={field.ref}

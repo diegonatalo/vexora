@@ -70,6 +70,13 @@ describe("mascaraTelefone", () => {
     ["+55 55 98765-4321", "(55) 98765-4321"],
     ["055 98765-4321", "(55) 98765-4321"],
     ["(55) 98765-43210", "(55) 98765-4321"],
+    // de outro país: como a pessoa escreveu
+    ["+351 912 345 678", "+351 912 345 678"],
+    ["(+351) 912-345-678", "(+351) 912-345-678"],
+    ["Tel.: +351 912 345 678", "+351 912 345 678"],
+    ["+1 (212) 555-0123", "+1 (212) 555-0123"],
+    ["+56 9 6123 4567", "+56 9 6123 4567"],
+    ["+351 912 345 678, ramal 1234567890", "+351 912 345 678, ramal 123456"],
   ])("%j -> %j", (input, expected) => {
     expect(maskPhone(input)).toBe(expected);
   });
@@ -84,6 +91,19 @@ describe("mascaraTelefone", () => {
 });
 
 describe("changePhone", () => {
+  it.each(["+351 912 345 678", "+1 (212) 555-0123", "+54 9 11 2345-6789"])(
+    "o número de outro país %s fica igual digitado tecla por tecla",
+    (typed) => {
+      expect([...typed].reduce((shown, key) => changePhone(shown, shown + key), "")).toBe(typed);
+    },
+  );
+
+  it("no limite de tamanho, o número de outro país não perde o fim", () => {
+    const full = "+351 912 345 678, ramal 123456";
+    expect(changePhone(full, full.replace("912", "9012"))).toBe(full);
+    expect(changePhone(full, full.replace("912", "92"))).toBe(full.replace("912", "92"));
+  });
+
   it.each([
     ["(11) 98765-4321", "(11) 987650-4321"],
     ["(11) 98765-4321", "(11) 98765-43219"],

@@ -83,6 +83,14 @@ describe("CvDocument", () => {
     expect(text).toContain("ana@exemplo.com");
   });
 
+  it("o telefone de outro país sai no PDF como foi escrito, com o link do país dele", async () => {
+    const { bytes, text } = await generateAndRead(
+      buildCv({ ...completeProfile(), phone: "+351 912 345 678" }),
+    );
+    expect(text).toContain("+351 912 345 678");
+    expect((await readLinks(bytes)).map((l) => l.url)).toContain("tel:+351912345678");
+  });
+
   it("sem contato preenchido não há links", async () => {
     const { bytes } = await generateAndRead(buildCv(createEmptyProfile()));
     expect(await readLinks(bytes)).toEqual([]);
