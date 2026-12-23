@@ -12,6 +12,24 @@ test("salva o perfil na conta e mantém depois de recarregar", async ({ page }) 
   await expect(page.getByRole("textbox", { name: "Cargo desejado" })).toHaveValue("Desenvolvedora Front-end");
 });
 
+test("um texto maior que o limite avisa no campo e volta igual depois de recarregar", async ({ page }) => {
+  await openEditor(page);
+  const openSkills = () =>
+    page.getByRole("navigation", { name: "Seções" }).getByRole("button", { name: /Habilidades/ }).click();
+  await openSkills();
+  await page.getByRole("button", { name: "Adicionar idioma" }).click();
+  const language = page.getByRole("textbox", { name: "Idioma" });
+  await language.fill("Língua Brasileira de Sinais, com certificado de proficiência");
+  const shown = "Língua Brasileira de Sinais, com certificado de proficiência".slice(0, 40);
+  await expect(language).toHaveValue(shown);
+  await expect(language).toHaveAccessibleDescription(/Limite de 40 caracteres atingido/);
+  await saved(page);
+
+  await page.reload();
+  await openSkills();
+  await expect(page.getByRole("textbox", { name: "Idioma" })).toHaveValue(shown);
+});
+
 test("sem nome, não deixa baixar o PDF", async ({ page }) => {
   await openEditor(page);
   const button = page.getByRole("button", { name: "Baixar PDF" });

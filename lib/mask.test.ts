@@ -2,11 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
+  limitText,
   maskMonthYear,
   maskPhone,
   normalizeSocialProfile,
   normalizeSite,
 } from "@/lib/mask";
+
+describe("limitText", () => {
+  it.each([
+    ["abc", "abc"],
+    ["abcd", "abcd"],
+    ["abcde", "abcd"],
+    ["abc😀", "abc"],
+    ["ab😀c", "ab😀"],
+  ])("%j -> %j", (input, expected) => {
+    expect(limitText(input, 4)).toBe(expected);
+  });
+});
 
 describe("mascaraMesAno", () => {
   it.each([

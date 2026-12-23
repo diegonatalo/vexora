@@ -3,6 +3,7 @@
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import {
   AddItem,
+  LimitedField,
   ListField,
   MonthYearField,
   CardItem,
@@ -13,7 +14,7 @@ import { RemovalNotice, useItemRemoval } from "@/components/editor/item-removal"
 import { SortableItem, SortableList } from "@/components/editor/sortable";
 import { BUTTON } from "@/components/ui/styles";
 import { CheckboxField, TextField } from "@/components/ui/fields";
-import { newId, type Profile } from "@/lib/schema";
+import { newId, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 export const EducationSection = () => {
   const { control, getValues } = useFormContext<Profile>();
@@ -96,28 +97,23 @@ export const EducationSection = () => {
 };
 
 const EducationFields = ({ index }: { index: number }) => {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<Profile>();
-  const error = errors.educations?.[index];
+  const { register, control } = useFormContext<Profile>();
   const base = `educations.${index}` as const;
   const current = useWatch({ control, name: `${base}.current` });
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
+        <LimitedField
           label="Curso"
           placeholder="[Curso]"
-          error={error?.course?.message}
-          {...register(`${base}.course`)}
+          name={`${base}.course`}
+          limit={TEXT_LIMITS.course}
         />
-        <TextField
+        <LimitedField
           label="Instituição"
           placeholder="[Instituição]"
-          error={error?.institution?.message}
-          {...register(`${base}.institution`)}
+          name={`${base}.institution`}
+          limit={TEXT_LIMITS.institution}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -216,18 +212,18 @@ const CertificationFields = ({ index }: { index: number }) => {
   const base = `certifications.${index}` as const;
   return (
     <>
-      <TextField
+      <LimitedField
         label="Nome da certificação"
         placeholder="[Nome da certificação]"
-        error={error?.name?.message}
-        {...register(`${base}.name`)}
+        name={`${base}.name`}
+        limit={TEXT_LIMITS.certification}
       />
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-        <TextField
+        <LimitedField
           label="Instituição"
           placeholder="[Instituição]"
-          error={error?.institution?.message}
-          {...register(`${base}.institution`)}
+          name={`${base}.institution`}
+          limit={TEXT_LIMITS.institution}
         />
         <TextField
           label="Ano"
@@ -251,7 +247,7 @@ const GROUP_SUGGESTIONS = [
 ] as const;
 
 export const SkillsSection = () => {
-  const { control, register, getValues } = useFormContext<Profile>();
+  const { control, getValues } = useFormContext<Profile>();
   const { fields, append, remove, move, insert } = useFieldArray({
     control,
     name: "skills",
@@ -330,10 +326,11 @@ export const SkillsSection = () => {
                       />
                     }
                   >
-                    <TextField
+                    <LimitedField
                       label="Nome do grupo"
                       placeholder="[Ex.: Técnicas, Ferramentas, Atendimento]"
-                      {...register(`skills.${i}.title`)}
+                      name={`skills.${i}.title`}
+                      limit={TEXT_LIMITS.skillGroup}
                     />
                     <ListField
                       name={`skills.${i}.items`}
@@ -395,15 +392,17 @@ export const SkillsSection = () => {
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
+              <LimitedField
                 label="Idioma"
                 placeholder="[Idioma]"
-                {...register(`languages.${i}.language`)}
+                name={`languages.${i}.language`}
+                limit={TEXT_LIMITS.language}
               />
-              <TextField
+              <LimitedField
                 label="Nível"
                 placeholder="[nível]"
-                {...register(`languages.${i}.level`)}
+                name={`languages.${i}.level`}
+                limit={TEXT_LIMITS.languageLevel}
               />
             </div>
           </CardItem>

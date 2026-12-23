@@ -98,7 +98,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 
 ## Sem limite de itens e "Exibir no CV"
 
-- **Sem limites de quantidade** de experiências, formações, certificações e idiomas. Continuam só os limites de texto: 3 tópicos por experiência e 110 caracteres por tópico (`LIMITS` em `lib/schema.ts`). O que protege a regra de 1 página é o ajuste automático (Fase 4): se não couber, avisa e bloqueia o download.
+- **Sem limites de quantidade** de experiências, formações, certificações e idiomas. Continuam só os 3 tópicos por experiência, de 110 caracteres (`LIMITS` em `lib/schema.ts`), e o tamanho máximo de cada texto (`TEXT_LIMITS`). O campo da tela usa o mesmo limite do servidor (`LimitedField`): o que passa não entra, com um aviso no campo, para a tela mostrar exatamente o que foi salvo. O que protege a regra de 1 página é o ajuste automático (Fase 4): se não couber, avisa e bloqueia o download.
 - **Interruptor "Exibir no CV"** em cada item (inclusive nas experiências recolhidas e nos grupos de habilidades): liga e desliga sem apagar. **`undefined` conta como exibido**, então dados salvos antes continuam válidos.
 - **Um único ponto de filtro:** `somenteVisiveis(perfil)` devolve uma cópia sem os ocultos, usada em `montarCv` e no editor (preview, checagens e download).
 

@@ -9,15 +9,36 @@ import { z } from "zod";
  */
 
 /**
- * Só os tópicos têm limite (3 por experiência, 110 caracteres cada). A
- * quantidade de experiências, formações, certificações e idiomas é livre: o
- * ajuste para 1 página e o "Exibir no CV" controlam o que entra no PDF.
+ * Na quantidade, só os tópicos têm limite (3 por experiência). Experiências,
+ * formações, certificações e idiomas são livres: o ajuste para 1 página e o
+ * "Exibir no CV" controlam o que entra no PDF.
  */
 export const LIMITS = {
   bulletsPerExperience: 3,
   charactersPerBullet: 110,
   /** Maior perfil aceito pelo servidor (JSON), bem acima de um CV real. */
   profileBytes: 200_000,
+} as const;
+
+/**
+ * Tamanho máximo de cada texto. O campo da tela usa o mesmo número
+ * (`LimitedField`): o servidor corta o que passa, e a tela tem de mostrar
+ * exatamente o que foi salvo.
+ */
+export const TEXT_LIMITS = {
+  fullName: 100,
+  desiredJobTitle: 100,
+  cityState: 60,
+  phone: 30,
+  summary: 500,
+  jobTitle: 80,
+  company: 80,
+  course: 100,
+  certification: 100,
+  institution: 100,
+  skillGroup: 60,
+  language: 40,
+  languageLevel: 40,
 } as const;
 
 /** `undefined` conta como exibido (dados salvos antes deste campo existir). */
@@ -58,9 +79,9 @@ function validatePeriod(
 export const experienceSchema = z
   .object({
     id: z.string().min(1),
-    jobTitle: z.string().trim().max(80),
-    company: z.string().trim().max(80),
-    cityState: z.string().trim().max(60).optional(),
+    jobTitle: z.string().trim().max(TEXT_LIMITS.jobTitle),
+    company: z.string().trim().max(TEXT_LIMITS.company),
+    cityState: z.string().trim().max(TEXT_LIMITS.cityState).optional(),
     start: monthYearDate,
     end: monthYearDate,
     current: z.boolean(),
@@ -78,8 +99,8 @@ export const experienceSchema = z
 export const educationSchema = z
   .object({
     id: z.string().min(1),
-    course: z.string().trim().max(100),
-    institution: z.string().trim().max(100),
+    course: z.string().trim().max(TEXT_LIMITS.course),
+    institution: z.string().trim().max(TEXT_LIMITS.institution),
     start: monthYearDate,
     end: monthYearDate,
     /** "Cursando": o fim é exibido como "Atual". */
@@ -90,8 +111,8 @@ export const educationSchema = z
 
 export const certificationSchema = z.object({
   id: z.string().min(1),
-  name: z.string().trim().max(100),
-  institution: z.string().trim().max(100),
+  name: z.string().trim().max(TEXT_LIMITS.certification),
+  institution: z.string().trim().max(TEXT_LIMITS.institution),
   year: z.union([
     z.literal(""),
     z.string().regex(/^\d{4}$/, { message: "Use um ano com 4 dígitos." }),
@@ -100,8 +121,8 @@ export const certificationSchema = z.object({
 });
 
 export const languageSchema = z.object({
-  language: z.string().trim().max(40),
-  level: z.string().trim().max(40),
+  language: z.string().trim().max(TEXT_LIMITS.language),
+  level: z.string().trim().max(TEXT_LIMITS.languageLevel),
   visible,
 });
 
@@ -110,17 +131,17 @@ export const languageSchema = z.object({
  * "Atendimento"…) e lista os itens. Serve para qualquer profissão.
  */
 export const skillGroupSchema = z.object({
-  title: z.string().trim().max(60),
+  title: z.string().trim().max(TEXT_LIMITS.skillGroup),
   items: z.array(z.string().trim().min(1)),
   visible,
 });
 
 export const profileSchema = z.object({
   id: z.string().min(1),
-  fullName: z.string().trim().max(100),
-  desiredJobTitle: z.string().trim().max(100),
-  cityState: z.string().trim().max(60),
-  phone: z.string().trim().max(30),
+  fullName: z.string().trim().max(TEXT_LIMITS.fullName),
+  desiredJobTitle: z.string().trim().max(TEXT_LIMITS.desiredJobTitle),
+  cityState: z.string().trim().max(TEXT_LIMITS.cityState),
+  phone: z.string().trim().max(TEXT_LIMITS.phone),
   email: z.union([
     z.literal(""),
     z.email({ message: "Informe um e-mail válido." }),
@@ -130,7 +151,7 @@ export const profileSchema = z.object({
     github: optionalUrl,
     portfolio: optionalUrl,
   }),
-  summary: z.string().max(500),
+  summary: z.string().max(TEXT_LIMITS.summary),
   experiences: z.array(experienceSchema),
   educations: z.array(educationSchema),
   certifications: z.array(certificationSchema),

@@ -115,7 +115,7 @@ describe("navegação", () => {
 });
 
 describe("experiência", () => {
-  it("mostra o contador de caracteres e liga o erro ao campo por aria-describedby", async () => {
+  it("mostra o contador de caracteres e liga o aviso de limite ao campo por aria-describedby", async () => {
     const { user } = build((d) => {
       d.profile.experiences = [createEmptyExperience()];
     });
@@ -128,9 +128,8 @@ describe("experiência", () => {
     await user.paste("x".repeat(111));
     await user.tab();
 
-    expect(field).toHaveAccessibleName("Tópico 1 · 111/110");
-    expect(field).toBeInvalid();
-    expect(field).toHaveAccessibleDescription(/no máximo 110 caracteres/);
+    expect(field).toHaveAccessibleName("Tópico 1 · 110/110");
+    expect(field).toHaveAccessibleDescription(/Limite de 110 caracteres atingido/);
   });
 
   it("valida data fora do padrão ao sair do campo", async () => {

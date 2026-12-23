@@ -2,11 +2,62 @@
 
 import { useState, type ReactNode, type Ref } from "react";
 import { Controller, useFormContext, type FieldPath } from "react-hook-form";
-import { TextField } from "@/components/ui/fields";
+import { TextAreaField, TextField } from "@/components/ui/fields";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
-import { maskMonthYear } from "@/lib/mask";
+import { limitText, maskMonthYear } from "@/lib/mask";
 import type { Profile } from "@/lib/schema";
+
+/** Aviso de texto no limite; "" enquanto ainda cabe. */
+export const limitNotice = (value: string, limit: number) =>
+  value.length >= limit ? `Limite de ${limit} caracteres atingido: o que passar disso não entra.` : "";
+
+/**
+ * Campo de texto do perfil com o limite do schema (`TEXT_LIMITS`). O que passa não
+ * entra no campo, e um aviso diz isso: a tela mostra só o que vai ser salvo.
+ * Com `rows`, é um campo de várias linhas.
+ */
+export const LimitedField = ({
+  name,
+  limit,
+  rows,
+  ...texts
+}: {
+  name: FieldPath<Profile>;
+  limit: number;
+  rows?: number;
+  label: string;
+  placeholder?: string;
+  hint?: string;
+  aside?: string;
+  autoComplete?: string;
+}) => {
+  const { control } = useFormContext<Profile>();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => {
+        const value = (field.value as string | undefined) ?? "";
+        const props = {
+          ...texts,
+          name: field.name,
+          ref: field.ref,
+          value,
+          // no navegador, não deixa digitar nem colar além do limite
+          maxLength: limit,
+          onBlur: field.onBlur,
+          // extensões e corretores trocam o texto sem respeitar o maxLength
+          onChange: (e: { target: { value: string } }) =>
+            field.onChange(limitText(e.target.value, limit)),
+          notice: limitNotice(value, limit),
+          error: fieldState.error?.message,
+        };
+        return rows ? <TextAreaField {...props} rows={rows} /> : <TextField {...props} />;
+      }}
+    />
+  );
+};
 
 /** Campo de data MM/AAAA com máscara, ligado ao formulário do perfil. */
 export const MonthYearField = ({

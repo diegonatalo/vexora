@@ -1,3 +1,8 @@
+/** Corta o texto no limite sem deixar meio emoji no fim (o Postgres recusa). */
+export function limitText(text: string, limit: number): string {
+  return text.length <= limit ? text : text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 /** Formata a digitação como MM/AAAA: "032022" -> "03/2022". */
 export function maskMonthYear(input: string): string {
   const digits = input.replace(/\D/g, "").slice(0, 6);

@@ -7,18 +7,15 @@ import { RemovalNotice, useItemRemoval } from "@/components/editor/item-removal"
 import { SortableItem, SortableList } from "@/components/editor/sortable";
 import {
   AddItem,
+  LimitedField,
   MonthYearField,
   CardItem,
   VisibilityToggle,
   SectionHeader,
 } from "@/components/editor/form-fields";
-import {
-  CheckboxField,
-  TextAreaField,
-  TextField,
-} from "@/components/ui/fields";
+import { CheckboxField } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icons";
-import { createEmptyExperience, LIMITS, type Profile } from "@/lib/schema";
+import { createEmptyExperience, LIMITS, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 const LIMIT = LIMITS.charactersPerBullet;
 
@@ -210,12 +207,7 @@ const CollapsedExperience = ({
 };
 
 const ExperienceFields = ({ index }: { index: number }) => {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<Profile>();
-  const error = errors.experiences?.[index];
+  const { register, control } = useFormContext<Profile>();
   const current = useWatch({ control, name: `experiences.${index}.current` });
   const bullets = useWatch({ control, name: `experiences.${index}.bullets` });
   const base = `experiences.${index}` as const;
@@ -223,24 +215,24 @@ const ExperienceFields = ({ index }: { index: number }) => {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
+        <LimitedField
           label="Cargo"
           placeholder="[Cargo]"
-          error={error?.jobTitle?.message}
-          {...register(`${base}.jobTitle`)}
+          name={`${base}.jobTitle`}
+          limit={TEXT_LIMITS.jobTitle}
         />
-        <TextField
+        <LimitedField
           label="Empresa"
           placeholder="[Empresa]"
-          error={error?.company?.message}
-          {...register(`${base}.company`)}
+          name={`${base}.company`}
+          limit={TEXT_LIMITS.company}
         />
       </div>
-      <TextField
+      <LimitedField
         label="Cidade e UF (opcional)"
         placeholder="[Cidade/UF]"
-        error={error?.cityState?.message}
-        {...register(`${base}.cityState`)}
+        name={`${base}.cityState`}
+        limit={TEXT_LIMITS.cityState}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <MonthYearField name={`${base}.start`} label="Início" />
@@ -256,7 +248,7 @@ const ExperienceFields = ({ index }: { index: number }) => {
           {Array.from({ length: LIMITS.bulletsPerExperience }, (_, j) => {
             const size = bullets?.[j]?.length ?? 0;
             return (
-              <TextAreaField
+              <LimitedField
                 key={j}
                 label={`Tópico ${j + 1} · ${size}/${LIMIT}`}
                 rows={2}
@@ -265,8 +257,8 @@ const ExperienceFields = ({ index }: { index: number }) => {
                     ? "Comece com um verbo de ação: desenvolvi, reduzi, liderei…"
                     : "[Verbo de ação] + [o que você fez] + [resultado ou métrica]"
                 }
-                error={error?.bullets?.[j]?.message}
-                {...register(`${base}.bullets.${j}`)}
+                name={`${base}.bullets.${j}`}
+                limit={LIMIT}
               />
             );
           })}
