@@ -1,4 +1,5 @@
 import { onlyVisible } from "@/lib/visibility";
+import { toPdfText } from "@/lib/pdf/text";
 import type { Profile } from "@/lib/schema";
 
 /** Títulos fixos de seção (a checagem de ATS na Fase 4 usa esta lista). */
@@ -91,7 +92,9 @@ export function formatPeriod(
   return start || finalValue;
 }
 
-const clear = (v: string | undefined) => (v ?? "").trim();
+const clear = (v: string | undefined) => toPdfText(v ?? "").trim();
+/** Tópico colado com o próprio marcador ("● Fiz..."): o documento já põe o dele. */
+const clearBullet = (v: string) => clear(v).replace(/^(•\s*)+/, "");
 const join = (parts: string[], sep: string) =>
   parts.filter(Boolean).join(sep);
 
@@ -108,7 +111,7 @@ export function buildCv(
     .map((e) => {
       const jobTitle = clear(e.jobTitle);
       const company = clear(e.company);
-      const bullets = e.bullets.map(clear).filter(Boolean);
+      const bullets = e.bullets.map(clearBullet).filter(Boolean);
       const period = formatPeriod(clear(e.start), clear(e.end), e.current);
       const empty = !jobTitle && !company && bullets.length === 0 && !period;
       if (empty) return null;
@@ -148,7 +151,7 @@ export function buildCv(
   const skills = profile.skills
     .map((g) => ({
       label: clear(g.title) ? `${clear(g.title)}:` : "",
-      items: g.items.join(", "),
+      items: g.items.map(clear).filter(Boolean).join(", "),
     }))
     .filter((h) => h.items);
 
@@ -161,7 +164,7 @@ export function buildCv(
     { text: clear(profile.phone), href: phoneHref(profile.phone) },
     { text: clear(profile.email), href: emailHref(profile.email) },
     ...(["linkedin", "github", "portfolio"] as const).map((key) => ({
-      text: linkCurto(profile.links[key]),
+      text: linkCurto(clear(profile.links[key])),
       href: linkHref(profile.links[key]),
     })),
   ].filter((i) => i.text !== "");

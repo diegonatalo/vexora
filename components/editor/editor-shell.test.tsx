@@ -371,7 +371,7 @@ describe("verificação ATS e espaço da página", () => {
       d.profile.phone = "(11) 90000-0000";
       d.profile.links.linkedin = "https://linkedin.com/in/ana";
     });
-    expect(await screen.findByText("8 de 8 ok")).toBeInTheDocument();
+    expect(await screen.findByText("9 de 9 ok")).toBeInTheDocument();
     expect(screen.getByText("78% usado")).toBeInTheDocument();
     expect(
       screen.getByText("Restam cerca de 5 linhas antes de estourar a página."),
@@ -387,7 +387,7 @@ describe("verificação ATS e espaço da página", () => {
       d.profile.email = "ana@exemplo.com";
       d.profile.phone = "(11) 90000-0000";
     });
-    expect(await screen.findByText("7 de 8 ok")).toBeInTheDocument();
+    expect(await screen.findByText("8 de 9 ok")).toBeInTheDocument();
     expect(screen.getByText("Sem link do LinkedIn.")).toBeInTheDocument();
     expect(
       screen.getByText(/Adicione em Links e portfólio\./),
@@ -398,7 +398,7 @@ describe("verificação ATS e espaço da página", () => {
     const { user } = build((d) => {
       d.profile.fullName = "Ana";
     });
-    await screen.findByText(/de 8 ok/);
+    await screen.findByText(/de 9 ok/);
     expect(screen.getByText("Falta e-mail e telefone.")).toBeInTheDocument();
     await user.type(
       screen.getByRole("textbox", { name: "E-mail" }),

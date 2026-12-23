@@ -96,14 +96,14 @@ describe("ajuste automático para 1 página (PDF real)", () => {
 });
 
 describe("checagens sobre o PDF real", () => {
-  it("as 8 passam para um perfil completo", async () => {
+  it("as 9 passam para um perfil completo", async () => {
     const p = completeProfile();
     const cv = buildCv(p);
     const r = await fitInNode(cv);
     const checks = runChecks({ profile: p, cv, pdf: r.measurement });
     const failures = checks.filter((c) => !c.ok);
     expect(failures).toEqual([]);
-    expect(checks).toHaveLength(8);
+    expect(checks).toHaveLength(9);
   });
 
   it("detecta que o PDF só usa Helvetica, sem imagens", async () => {
@@ -136,6 +136,62 @@ describe("checagens sobre o PDF real", () => {
     expect(by.contact.severity).toBe("error");
     expect(by.dates.ok).toBe(false);
     expect(by["selectable-text"].ok).toBe(true);
+  });
+});
+
+describe("o texto extraído do PDF é o que a pessoa digitou", () => {
+  const read = async (edit: (p: Profile) => void) => {
+    const profile = completeProfile();
+    edit(profile);
+    const typed = structuredClone(profile);
+    const cv = buildCv(profile);
+    const { measurement } = await fitInNode(cv);
+    expect(profile).toEqual(typed); // o perfil salvo não muda
+    const checks = runChecks({ profile, cv, pdf: measurement });
+    return {
+      text: measurement.text,
+      failures: checks.filter((c) => !c.ok).map((c) => c.id),
+    };
+  };
+
+  it("com acentos decompostos (NFD) em todos os campos", async () => {
+    const { text, failures } = await read((p) => {
+      Object.assign(p, JSON.parse(JSON.stringify(p).normalize("NFD")));
+    });
+    const { text: composed } = await read(() => {});
+    expect(text).toBe(composed);
+    expect(text).toContain("Ana Çéã Souza");
+    expect(failures).toEqual([]);
+  });
+
+  it("com símbolos comuns trocados por equivalentes", async () => {
+    const { text, failures } = await read((p) => {
+      p.experiences[0].bullets = [
+        "✓ Reduzi o prazo de 10 → 4 dias, com ≥ 95% de acerto e ≤ 2 falhas",
+        "● Margem de −3% para 5% no pós‑venda, R$\u00a010 mil",
+        "“Prêmio” de 2023 – 1º lugar, € 500…",
+      ];
+    });
+    expect(text).toContain(
+      "• Reduzi o prazo de 10 -> 4 dias, com >= 95% de acerto e <= 2 falhas\n",
+    );
+    expect(text).toContain("• Margem de -3% para 5% no pós-venda, R$ 10 mil\n");
+    expect(text).toContain("• “Prêmio” de 2023 – 1º lugar, € 500…\n");
+    expect(failures).toEqual([]);
+  });
+
+  it("avisa só dos caracteres quando a fonte não os tem", async () => {
+    const { failures } = await read((p) => {
+      p.fullName = "Łukasz Souza";
+    });
+    expect(failures).toEqual(["characters"]);
+  });
+
+  it("não acusa a ordem de leitura por causa de palavras do resumo", async () => {
+    const { failures } = await read((p) => {
+      p.summary = "Analista com habilidades em SQL, dois idiomas e certificações.";
+    });
+    expect(failures).toEqual([]);
   });
 });
 
