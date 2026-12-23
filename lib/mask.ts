@@ -6,9 +6,32 @@ export function maskMonthYear(input: string): string {
     : `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
 
-/** Formata a digitação como telefone: "11987654321" -> "(11) 98765-4321". */
+/** Só DDD e número: tira o +55, o 0 da discagem e o código da operadora (0 15 11...). */
+function nationalDigits(input: string): string {
+  const digits = input.replace(/\D/g, "");
+  const local = digits.replace(/^0+/, "");
+  const hasTrunk = local !== digits;
+  // Sem o "+", 55 também é um DDD (Santa Maria): só é o país quando sobra dígito,
+  // e "(55) 9..." com um dígito a mais é o número já completo recebendo outra tecla.
+  const hasCountry =
+    local.startsWith("55") &&
+    (/^\D*\+/.test(input) ||
+      local.length >= 13 ||
+      (local.length === 12 && !input.startsWith("(55) 9")));
+  return hasCountry || (hasTrunk && local.length >= 12)
+    ? local.slice(2).replace(/^0+/, "")
+    : local;
+}
+
+/**
+ * Formata a digitação como telefone: "11987654321" -> "(11) 98765-4321".
+ * Aceita o número colado com +55 ou com 0 na frente.
+ */
 export function maskPhone(input: string): string {
-  const d = input.replace(/\D/g, "").slice(0, 11);
+  // Começo de um "+55" digitado: fica na tela até chegar o DDD.
+  const prefix = input.trim();
+  if (/^\+5{0,2}$/.test(prefix)) return prefix;
+  const d = nationalDigits(input).slice(0, 11);
   if (d.length === 0) return "";
   if (d.length <= 2) return `(${d}`;
   const middle = d.length <= 10 ? 6 : 7;

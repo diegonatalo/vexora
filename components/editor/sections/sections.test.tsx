@@ -5,9 +5,23 @@ import { createEmptyExperience } from "@/lib/schema";
 import { readValues, TestForm } from "@/components/editor/test-form";
 import { ExperienceSection } from "./experience-section";
 import { EducationSection, SkillsSection } from "./list-sections";
-import { SummarySection } from "./simple-sections";
+import { PersonalDataSection, SummarySection } from "./simple-sections";
 
 const values = () => readValues(screen.getByTestId("values"));
+
+describe("PersonalDataSection", () => {
+  it("o telefone colado com +55 fica só com DDD e número, inteiro", async () => {
+    render(
+      <TestForm>
+        <PersonalDataSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByLabelText("Telefone"));
+    await userEvent.paste("+55 (11) 98765-4321");
+    expect(screen.getByLabelText("Telefone")).toHaveValue("(11) 98765-4321");
+    expect(values().phone).toBe("(11) 98765-4321");
+  });
+});
 
 describe("SummarySection", () => {
   it("avisa, ligado ao campo, que não é preciso informar dados sensíveis", () => {

@@ -104,7 +104,7 @@
     },
     {
       "title": "Verificação ATS",
-      "desc": "Oito checagens sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e páginas, cada uma com o problema e a correção."
+      "desc": "Nove checagens no PDF real, relido com pdfjs: contato, títulos, fonte, caracteres, imagens e páginas, cada uma com o problema e a correção."
     },
     {
       "title": "Pré-visualização fiel",

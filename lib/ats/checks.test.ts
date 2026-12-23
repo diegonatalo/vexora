@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkCharacters,
   checkFitsOnOnePage,
   checkSingleColumn,
   checkContact,
@@ -67,11 +68,11 @@ function ctx(
 }
 
 describe("rodarChecagens", () => {
-  it("devolve as 8 checagens, todas ok para um perfil completo", () => {
+  it("devolve as 9 checagens, todas ok para um perfil completo", () => {
     const r = runChecks(ctx());
-    expect(r).toHaveLength(8);
+    expect(r).toHaveLength(9);
     expect(r.every((c) => c.ok)).toBe(true);
-    expect(new Set(r.map((c) => c.id)).size).toBe(8);
+    expect(new Set(r.map((c) => c.id)).size).toBe(9);
   });
 });
 
@@ -102,11 +103,95 @@ describe("coluna única e ordem de leitura", () => {
     expect(r.problem).toBeTruthy();
     expect(r.fix).toBeTruthy();
   });
+  it.each(["habilidades em SQL", "três idiomas", "certificações da AWS", "experiência profissional"])(
+    "não confunde %j no resumo com o título da seção",
+    (words) => {
+      const p = profile();
+      p.summary = `Analista com ${words}.`;
+      p.certifications = [{ id: "c", name: "Curso", institution: "", year: "" }];
+      p.skills = [{ title: "", items: ["SQL"] }];
+      p.languages = [{ language: "Inglês", level: "" }];
+      const text = OK_TEXT.replace("Resumo curto.", p.summary).concat(
+        "\nCERTIFICAÇÕES\n• Curso\nHABILIDADES\nSQL\nIDIOMAS\nInglês",
+      );
+      expect(checkSingleColumn(ctx({ pdf: { ...ctx().pdf, text } }, p)).ok).toBe(true);
+    },
+  );
   it("falha quando o nome não vem primeiro", () => {
     const text = "RESUMO PROFISSIONAL\nAna Souza";
     expect(checkSingleColumn(ctx({ pdf: { ...ctx().pdf, text } })).ok).toBe(
       false,
     );
+  });
+});
+
+describe("caracteres que a fonte não tem", () => {
+  it("passa com acentos soltos e símbolos que são trocados", () => {
+    const p = profile();
+    p.fullName = "José Ação".normalize("NFD");
+    p.experiences[0].bullets[0] = "✓ Reduzi ≥ 30% → 10%";
+    expect(checkCharacters(ctx({}, p)).ok).toBe(true);
+  });
+
+  it("diz quais são, em que campo estão e o que fazer", () => {
+    const p = profile();
+    p.fullName = "Łukasz";
+    p.experiences = [
+      { ...p.experiences[0], id: "oculta", visible: false, bullets: ["😀"] },
+      { ...p.experiences[0], bullets: ["Fiz algo", "Fiz 🚀 e 🚀", ""] },
+    ];
+    const r = checkCharacters(ctx({}, p));
+    expect(r).toMatchObject({ ok: false, severity: "error" });
+    expect(r.problem).toBe(
+      "Caracteres que saem trocados no PDF: Nome completo (Ł); Experiência 2, tópico 2 (🚀).",
+    );
+    expect(r.fix).toBeTruthy();
+  });
+
+  it("confere todos os campos que vão para o PDF", () => {
+    const base = profile();
+    base.links = { linkedin: "https://a.b", github: "https://a.b", portfolio: "https://a.b" };
+    base.certifications = [{ id: "c", name: "Curso", institution: "Escola", year: "2023" }];
+    base.skills = [{ title: "Técnicas", items: ["SQL"] }];
+    base.languages = [{ language: "Inglês", level: "avançado" }];
+    const edits: ((p: Profile) => void)[] = [
+      (p) => (p.fullName += "Ł"),
+      (p) => (p.desiredJobTitle += "Ł"),
+      (p) => (p.cityState += "Ł"),
+      (p) => (p.phone += "Ł"),
+      (p) => (p.email += "Ł"),
+      (p) => (p.links.linkedin += "/Ł"),
+      (p) => (p.links.github += "/Ł"),
+      (p) => (p.links.portfolio += "/Ł"),
+      (p) => (p.summary += "Ł"),
+      (p) => (p.experiences[0].jobTitle += "Ł"),
+      (p) => (p.experiences[0].company += "Ł"),
+      (p) => (p.experiences[0].cityState = "Ł"),
+      (p) => (p.experiences[0].bullets[0] += "Ł"),
+      (p) => (p.educations[0].course += "Ł"),
+      (p) => (p.educations[0].institution += "Ł"),
+      (p) => (p.certifications[0].name += "Ł"),
+      (p) => (p.certifications[0].institution += "Ł"),
+      (p) => (p.skills[0].title += "Ł"),
+      (p) => p.skills[0].items.push("Ł"),
+      (p) => (p.languages[0].language += "Ł"),
+      (p) => (p.languages[0].level += "Ł"),
+    ];
+    for (const edit of edits) {
+      const p = structuredClone(base);
+      edit(p);
+      expect(JSON.stringify(buildCv(p)), String(edit)).toContain("Ł");
+      expect(checkCharacters(ctx({}, p)).ok, String(edit)).toBe(false);
+    }
+  });
+
+  it("resume quando são muitos campos e muitos caracteres", () => {
+    const p = profile();
+    p.fullName = p.desiredJobTitle = p.cityState = p.summary = "Приветмир";
+    p.educations[0].course = "мир";
+    const { problem } = checkCharacters(ctx({}, p));
+    expect(problem).toContain("Nome completo (П р и в е e outros)");
+    expect(problem).toContain("e em mais 1 campo.");
   });
 });
 

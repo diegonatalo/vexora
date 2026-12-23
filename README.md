@@ -44,7 +44,7 @@ O editor pede uma conta (e-mail e senha, com Better Auth, confirmada por um link
 - **Editor por seções.** Formulário em seções, com navegação lateral, progresso e validação ao sair do campo. Salva na sua conta a cada edição, mesmo incompleto.
 - **CV de 1 página para ATS.** PDF de uma coluna, só texto, em Helvetica, sem imagens, ícones nem tabelas, com títulos padrão e texto selecionável na ordem certa.
 - **Ajuste automático de página.** Espaçamento, fonte (11 a 10pt) e margens (até 36pt) se ajustam até caber em 1 página. Se não couber, o download trava e o app sugere cortes.
-- **Verificação ATS.** Oito checagens sobre o PDF real, lido de volta com pdfjs: contato, títulos, fonte, imagens e páginas, cada uma com o problema e a correção.
+- **Verificação ATS.** Nove checagens no PDF real, relido com pdfjs: contato, títulos, fonte, caracteres, imagens e páginas, cada uma com o problema e a correção.
 - **Pré-visualização fiel.** A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe.
 - **Organização livre.** Arraste experiências, formações e certificações. "Exibir no CV" oculta um item do PDF sem apagá-lo. Habilidades em grupos com nomes seus.
 - **Conta e privacidade (LGPD).** E-mail confirmado por link. Cada conta vê só o próprio currículo, baixa os dados em JSON e, excluída com a senha, apaga tudo.

@@ -1,8 +1,10 @@
 import { COMPATIBLE_FONTS, USED_FONTS } from "@/lib/pdf/fonts";
 import { SECTION_TITLES, type CvModel } from "@/lib/pdf/cv-model";
 import type { Measurement } from "@/types/pdf";
+import { unsupportedCharacters } from "@/lib/pdf/text";
 import type { Profile } from "@/lib/schema";
 import { suggestTrim } from "@/lib/ats/trim";
+import { isVisible } from "@/lib/visibility";
 
 export type Check = {
   id: string;
@@ -54,7 +56,13 @@ function presentSections(cv: CvModel): string[] {
 export function checkSelectableText({ cv, pdf }: AtsContext): Check {
   const title = "Texto real e selecionável no PDF";
   const text = normalize(pdf.text);
-  const ok = text.length > 0 && text.includes(normalize(cv.name));
+  // Um caractere que a fonte não tem é assunto de `checkCharacters`: aqui conta o resto do nome.
+  const name = unsupportedCharacters(cv.name).reduce(
+    (parts, character) => parts.flatMap((part) => part.split(character)),
+    [cv.name],
+  );
+  const ok =
+    text.length > 0 && name.every((part) => text.includes(normalize(part)));
   return ok
     ? { id: "selectable-text", ok, title }
     : {
@@ -69,13 +77,24 @@ export function checkSelectableText({ cv, pdf }: AtsContext): Check {
 
 export function checkSingleColumn({ cv, pdf }: AtsContext): Check {
   const title = "Coluna única, ordem de leitura correta";
-  const text = normalize(pdf.text);
-  const positions = presentSections(cv)
-    .map((t) => text.indexOf(normalize(t)))
-    .filter((p) => p >= 0);
-  const sorted = positions.every((p, i) => i === 0 || p > positions[i - 1]);
+  // Os títulos saem sozinhos na linha e em maiúsculas; a mesma palavra no meio
+  // de um texto da pessoa ("habilidades em SQL") não é um título.
+  const lines = pdf.text.split("\n").map((line) => line.trim());
+  const titles = presentSections(cv)
+    .map((t) => t.toUpperCase())
+    .filter((t) => lines.includes(t));
+  let last = -1;
+  const sorted = titles.every((t) => {
+    last = lines.indexOf(t, last + 1);
+    return last >= 0;
+  });
+  const name = normalize(cv.name);
+  const beforeSections = titles.length
+    ? lines.slice(0, lines.indexOf(titles[0]))
+    : lines;
   const firstName =
-    text.indexOf(normalize(cv.name)) <= (positions[0] ?? Infinity);
+    normalize(beforeSections.join(" ")).includes(name) ||
+    !normalize(pdf.text).includes(name);
   const ok = sorted && firstName;
   return ok
     ? { id: "single-column", ok, title }
@@ -120,6 +139,72 @@ export function checkFont({ fonts = USED_FONTS }: AtsContext): Check {
         problem: `Fonte incomum: ${incompatible.join(", ")}.`,
         fix: "Use Helvetica ou Arial.",
       };
+}
+
+const MAX_PLACES = 4;
+const MAX_CHARACTERS = 5;
+
+/** Os textos que vão para o PDF, com o nome do campo e o número do item no editor. */
+function printedTexts(p: Profile): [string, string | undefined][] {
+  return [
+    ["Nome completo", p.fullName],
+    ["Cargo desejado", p.desiredJobTitle],
+    ["Cidade e UF", p.cityState],
+    ["Telefone", p.phone],
+    ["E-mail", p.email],
+    ["LinkedIn", p.links.linkedin],
+    ["GitHub", p.links.github],
+    ["Portfólio", p.links.portfolio],
+    ["Resumo", p.summary],
+    ...p.experiences.flatMap((e, i): [string, string | undefined][] =>
+      isVisible(e)
+        ? [
+            [`Experiência ${i + 1}`, [e.jobTitle, e.company, e.cityState].join("\n")],
+            ...e.bullets.map((b, j): [string, string] => [
+              `Experiência ${i + 1}, tópico ${j + 1}`,
+              b,
+            ]),
+          ]
+        : [],
+    ),
+    ...p.educations.flatMap((e, i): [string, string][] =>
+      isVisible(e) ? [[`Formação ${i + 1}`, `${e.course}\n${e.institution}`]] : [],
+    ),
+    ...p.certifications.flatMap((c, i): [string, string][] =>
+      isVisible(c) ? [[`Certificação ${i + 1}`, [c.name, c.institution, c.year].join("\n")]] : [],
+    ),
+    ...p.skills.flatMap((g, i): [string, string][] =>
+      isVisible(g) && g.items.length > 0
+        ? [[`Habilidades, grupo ${i + 1}`, [g.title, ...g.items].join("\n")]]
+        : [],
+    ),
+    ...p.languages.flatMap((l, i): [string, string][] =>
+      isVisible(l) ? [[`Idioma ${i + 1}`, `${l.language}\n${l.level}`]] : [],
+    ),
+  ];
+}
+
+export function checkCharacters({ profile }: AtsContext): Check {
+  const title = "Letras e símbolos que a fonte do PDF tem";
+  const places = printedTexts(profile)
+    .map(([place, text]) => ({ place, found: unsupportedCharacters(text ?? "") }))
+    .filter(({ found }) => found.length > 0);
+  if (places.length === 0) return { id: "characters", ok: true, title };
+
+  const listed = places.slice(0, MAX_PLACES).map(({ place, found }) => {
+    const more = found.length > MAX_CHARACTERS ? " e outros" : "";
+    return `${place} (${found.slice(0, MAX_CHARACTERS).join(" ")}${more})`;
+  });
+  const hidden = places.length - listed.length;
+  if (hidden > 0) listed.push(`e em mais ${hidden} ${hidden === 1 ? "campo" : "campos"}`);
+  return {
+    id: "characters",
+    ok: false,
+    title,
+    severity: "error",
+    problem: `Caracteres que saem trocados no PDF: ${listed.join("; ")}.`,
+    fix: "Troque por uma letra ou palavra comum (Ł por L, por exemplo) ou apague.",
+  };
 }
 
 export function checkNoImages({ pdf }: AtsContext): Check {
@@ -214,13 +299,14 @@ export function checkContact({ profile }: AtsContext): Check {
   return { id: "contact", ok: true, title };
 }
 
-/** As 8 checagens, na ordem de exibição. */
+/** As 9 checagens, na ordem de exibição. */
 export function runChecks(ctx: AtsContext): Check[] {
   return [
     checkSelectableText(ctx),
     checkSingleColumn(ctx),
     checkStandardTitles(ctx),
     checkFont(ctx),
+    checkCharacters(ctx),
     checkNoImages(ctx),
     checkFitsOnOnePage(ctx),
     checkStandardDates(ctx),

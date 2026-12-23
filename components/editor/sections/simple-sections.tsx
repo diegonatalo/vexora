@@ -56,7 +56,6 @@ export const PersonalDataSection = () => {
                 type="tel"
                 autoComplete="tel"
                 placeholder="[(00) 00000-0000]"
-                maxLength={15}
                 error={errors.phone?.message}
                 name={field.name}
                 ref={field.ref}
