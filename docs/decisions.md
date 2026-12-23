@@ -53,6 +53,7 @@ Registro curto das decisões que não estavam no prompt original, na ordem em qu
 - **"% usado" e "linhas restantes" vêm da posição do texto no PDF** (`medicao.ts`): fundo do último texto contra a área útil da página. Passa de 100% quando há mais de 1 página.
 - **Checagens são funções puras** (`ats/checks.ts`) que recebem o perfil, o `CvModel` e a medição do PDF (texto extraído, páginas, imagens). Retornam `{ id, ok, titulo, problema?, correcao?, severidade? }`. Contato sem LinkedIn é `severidade: "aviso"` e conta como não-ok no "N de 8", como no design.
 - **Fonte e tabelas:** "Sem imagens" é verificado de verdade (conta operações de imagem no PDF). "Fonte compatível" confere as fontes que o `CvDocument` declara (`fonts.ts`); um teste lê o `/BaseFont` dos bytes do PDF e confirma que só há Helvetica. Tabelas não são detectáveis no PDF; o layout não as usa por construção.
+- **Caracteres fora da Helvetica:** a fonte padrão do PDF só tem os caracteres da codificação WinAnsi, e o react-pdf troca os outros sem avisar. O `buildCv` passa todo texto por `toPdfText` (`lib/pdf/text.ts`): acentos compostos (NFC), espaços e hifens comuns e símbolos trocados por equivalentes (`≥` vira `>=`, `●` vira `•`). O perfil salvo não muda. O que sobra (Ł, emoji) aparece na checagem "Letras e símbolos que a fonte do PDF tem", a nona, com o campo de cada um. Continuamos sem embutir fonte.
 - **E-mail e telefone obrigatórios, mas não bloqueiam o download.** Só bloqueiam: nome vazio e CV acima de 1 página. As demais falhas são avisos na Verificação ATS. ("Obrigatório" do prompt é para o ATS e o recrutador; bloquear o botão por um telefone faltando seria agressivo.)
 - **Preview = PDF final:** a pré-visualização desenha os mesmos bytes que a análise gerou (com o ajuste já aplicado), sem gerar duas vezes. Placeholders só aparecem quando o perfil está totalmente vazio (`perfilSemConteudo`); com qualquer conteúdo, o preview é o que será baixado.
 - **Bug achado e corrigido: letter-spacing nos títulos.** Com `letterSpacing: 1`, nos níveis de fonte menor o pdfjs lia "R E S U M O P R O F I S S I O N A L" (letras separadas), o que um ATS também leria. Passou a 0,5 (≈0,05em). Há teste que roda os 6 níveis e falha com o espaçamento antigo.
@@ -74,7 +75,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 
 ## Máscaras de contato
 
-- **Telefone:** formata enquanto digita, no padrão `(xx) xxxxx-xxxx` (celular) ou `(xx) xxxx-xxxx` (fixo, 10 dígitos). Só dígitos entram.
+- **Telefone:** formata enquanto digita, no padrão `(xx) xxxxx-xxxx` (celular) ou `(xx) xxxx-xxxx` (fixo, 10 dígitos). Só dígitos entram. O `+55`, o `0` da discagem e o código da operadora saem do número colado; por isso o campo não tem `maxLength`, que cortaria o texto antes da máscara.
 - **LinkedIn e GitHub:** a pessoa pode digitar só o usuário (com ou sem `@`); ao sair do campo vira `https://linkedin.com/in/{usuario}` / `https://github.com/{usuario}`. Se já parece um endereço (tem ponto ou barra), só garante o `https://`. Normaliza no `blur`, não a cada tecla, para não brigar com a digitação.
 - **Portfólio:** acrescenta `https://` quando falta.
 
