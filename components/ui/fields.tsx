@@ -11,6 +11,11 @@ type FieldBaseProps = {
   /** Mensagem de erro de validação (texto + ícone, nunca só cor). */
   error?: string;
   hint?: ReactNode;
+  /**
+   * Aviso que muda com o que se digita (ex.: limite atingido), anunciado ao aparecer.
+   * Passe "" enquanto não houver: a região precisa existir antes do aviso.
+   */
+  notice?: string;
   /** Texto à direita do label (ex.: contador de caracteres). */
   aside?: ReactNode;
 };
@@ -25,14 +30,16 @@ type FormFieldProps = FieldBaseProps & {
 };
 
 /** Casca com label, dica e erro ligados ao controle por id/aria-describedby. */
-const FormField = ({ label, error, hint, aside, render }: FormFieldProps) => {
+const FormField = ({ label, error, hint, notice, aside, render }: FormFieldProps) => {
   const uid = useId();
   const id = `${uid}-campo`;
   const errorId = `${uid}-erro`;
   const hintId = `${uid}-dica`;
+  const noticeId = `${uid}-aviso`;
   const describedBy =
-    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") ||
-    undefined;
+    [error ? errorId : null, hint ? hintId : null, notice ? noticeId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
     <div>
@@ -51,6 +58,22 @@ const FormField = ({ label, error, hint, aside, render }: FormFieldProps) => {
       {hint && (
         <p id={hintId} className="text-muted mt-1.5 text-sm">
           {hint}
+        </p>
+      )}
+      {notice !== undefined && (
+        <p
+          id={noticeId}
+          role="status"
+          className={
+            notice ? "text-warn-ink mt-1 flex items-start gap-1.5 text-sm" : "sr-only"
+          }
+        >
+          {notice && (
+            <>
+              <Icon name="alert" size={16} className="text-warn-icon mt-0.5 shrink-0" />
+              <span>{notice}</span>
+            </>
+          )}
         </p>
       )}
       {error && (
@@ -74,6 +97,7 @@ export const TextField = ({
   label,
   error,
   hint,
+  notice,
   aside,
   ...input
 }: FieldBaseProps & Omit<ComponentProps<"input">, "id" | "className">) => {
@@ -82,6 +106,7 @@ export const TextField = ({
       label={label}
       error={error}
       hint={hint}
+      notice={notice}
       aside={aside}
       render={(aria) => (
         <input {...input} {...aria} className={`${aria.className} min-h-11`} />
@@ -94,6 +119,7 @@ export const TextAreaField = ({
   label,
   error,
   hint,
+  notice,
   aside,
   rows = 3,
   ...area
@@ -103,6 +129,7 @@ export const TextAreaField = ({
       label={label}
       error={error}
       hint={hint}
+      notice={notice}
       aside={aside}
       render={(aria) => (
         <textarea

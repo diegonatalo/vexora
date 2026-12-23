@@ -64,9 +64,16 @@ export function emailHref(email: string): string | undefined {
   return text === "" ? undefined : `mailto:${text}`;
 }
 
-/** "(11) 98765-4321" -> "tel:+5511987654321" (DDD + número; assume Brasil). */
+/**
+ * "(11) 98765-4321" -> "tel:+5511987654321" (DDD + número; assume Brasil).
+ * Com "+", o país é o que a pessoa escreveu; com texto junto (ramal), fica sem link.
+ */
 export function phoneHref(phone: string): string | undefined {
   const digits = phone.replace(/\D/g, "");
+  if (/^\s*\(?\+/.test(phone))
+    return /^[+\d\s().-]+$/.test(phone) && digits.length >= 8 && digits.length <= 15
+      ? `tel:+${digits}`
+      : undefined;
   if (digits.length === 10 || digits.length === 11)
     return `tel:+55${digits}`;
   if (digits.startsWith("55") && digits.length >= 12)

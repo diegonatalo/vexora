@@ -1,16 +1,16 @@
 "use client";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { TextAreaField, TextField } from "@/components/ui/fields";
-import { SectionHeader } from "@/components/editor/form-fields";
+import { TextField } from "@/components/ui/fields";
+import { LimitedField, limitNotice, SectionHeader } from "@/components/editor/form-fields";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
-  maskPhone,
+  changePhone,
   normalizeSocialProfile,
   normalizeSite,
 } from "@/lib/mask";
-import type { Profile } from "@/lib/schema";
+import { TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 export const PersonalDataSection = () => {
   const {
@@ -26,26 +26,26 @@ export const PersonalDataSection = () => {
         description="Aparecem no topo do CV. E-mail e telefone são obrigatórios para o ATS."
       />
       <div className="space-y-4">
-        <TextField
+        <LimitedField
           label="Nome completo"
           autoComplete="name"
           placeholder="[Seu Nome Completo]"
-          error={errors.fullName?.message}
-          {...register("fullName")}
+          name="fullName"
+          limit={TEXT_LIMITS.fullName}
         />
-        <TextField
+        <LimitedField
           label="Cargo desejado"
           placeholder="[Cargo desejado]"
-          error={errors.desiredJobTitle?.message}
-          {...register("desiredJobTitle")}
+          name="desiredJobTitle"
+          limit={TEXT_LIMITS.desiredJobTitle}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
+          <LimitedField
             label="Cidade e UF"
             autoComplete="address-level2"
             placeholder="[Cidade, UF]"
-            error={errors.cityState?.message}
-            {...register("cityState")}
+            name="cityState"
+            limit={TEXT_LIMITS.cityState}
           />
           <Controller
             control={control}
@@ -56,13 +56,14 @@ export const PersonalDataSection = () => {
                 type="tel"
                 autoComplete="tel"
                 placeholder="[(00) 00000-0000]"
+                notice={limitNotice(field.value, TEXT_LIMITS.phone)}
                 error={errors.phone?.message}
                 name={field.name}
                 ref={field.ref}
                 value={field.value}
                 onBlur={field.onBlur}
                 onChange={(e) =>
-                  field.onChange(maskPhone(e.target.value))
+                  field.onChange(changePhone(field.value, e.target.value))
                 }
               />
             )}
@@ -82,11 +83,7 @@ export const PersonalDataSection = () => {
 };
 
 export const SummarySection = () => {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<Profile>();
+  const { control } = useFormContext<Profile>();
   const summary = useWatch({ control, name: "summary" });
   return (
     <>
@@ -95,14 +92,14 @@ export const SummarySection = () => {
         icon="file-text"
         description="De 2 a 3 linhas: quem você é, sua área, anos de experiência ou formação e as tecnologias que mais importam para a vaga."
       />
-      <TextAreaField
+      <LimitedField
         label="Resumo profissional"
         rows={5}
-        aside={`${summary.length}/500`}
+        aside={`${summary.length}/${TEXT_LIMITS.summary}`}
         placeholder="[2 a 3 linhas: quem você é, sua área e o que mais importa para a vaga.]"
         hint="Não é preciso informar saúde, deficiência, religião ou outros dados sensíveis. Se informar, eles ficam salvos na sua conta, como o resto do currículo."
-        error={errors.summary?.message}
-        {...register("summary")}
+        name="summary"
+        limit={TEXT_LIMITS.summary}
       />
     </>
   );

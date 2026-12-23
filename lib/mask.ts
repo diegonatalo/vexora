@@ -1,3 +1,10 @@
+import { TEXT_LIMITS } from "@/lib/schema";
+
+/** Corta o texto no limite sem deixar meio emoji no fim (o Postgres recusa). */
+export function limitText(text: string, limit: number): string {
+  return text.length <= limit ? text : text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 /** Formata a digitação como MM/AAAA: "032022" -> "03/2022". */
 export function maskMonthYear(input: string): string {
   const digits = input.replace(/\D/g, "").slice(0, 6);
@@ -23,20 +30,52 @@ function nationalDigits(input: string): string {
     : local;
 }
 
+/** O número de outro país, a partir do "+" ("(+351) 912..."), ou null se for brasileiro. */
+function foreignPhone(input: string): string | null {
+  const written = /^\D*?(\(?\+\D*\d.*)$/.exec(input)?.[1];
+  return written && !written.replace(/\D/g, "").startsWith("55") ? written : null;
+}
+
 /**
  * Formata a digitação como telefone: "11987654321" -> "(11) 98765-4321".
- * Aceita o número colado com +55 ou com 0 na frente.
+ * Aceita o número colado com +55 ou com 0 na frente. O de outro país
+ * ("+351 912 345 678") fica como a pessoa escreveu, até o limite do schema.
  */
 export function maskPhone(input: string): string {
   // Começo de um "+55" digitado: fica na tela até chegar o DDD.
   const prefix = input.trim();
   if (/^\+5{0,2}$/.test(prefix)) return prefix;
+  const foreign = foreignPhone(input);
+  if (foreign) return limitText(foreign, TEXT_LIMITS.phone);
   const d = nationalDigits(input).slice(0, 11);
   if (d.length === 0) return "";
   if (d.length <= 2) return `(${d}`;
   const middle = d.length <= 10 ? 6 : 7;
   const start = `(${d.slice(0, 2)}) ${d.slice(2, middle)}`;
   return d.length <= middle ? start : `${start}-${d.slice(middle)}`;
+}
+
+/** O caractere que `input` tem a mais que `shown`, em qualquer posição, ou null. */
+function addedCharacter(shown: string, input: string): string | null {
+  if (input.length !== shown.length + 1) return null;
+  let at = 0;
+  while (at < shown.length && shown[at] === input[at]) at++;
+  return input.slice(at + 1) === shown.slice(at) ? input[at] : null;
+}
+
+/**
+ * O telefone depois de uma mudança no campo: com o número completo (11 dígitos), um
+ * dígito a mais não entra, em vez de empurrar o último para fora. "(55) 1..." ainda
+ * não está completo: é o país de um número digitado sem o "+". O de outro país para no
+ * limite de tamanho, do mesmo jeito.
+ */
+export function changePhone(shown: string, input: string): string {
+  const added = addedCharacter(shown, input);
+  if (added === null) return maskPhone(input);
+  if (foreignPhone(shown)) return shown.length >= TEXT_LIMITS.phone ? shown : maskPhone(input);
+  const digits = shown.replace(/\D/g, "");
+  const complete = digits.length === 11 && !/^55[^9]/.test(digits);
+  return complete && /\d/.test(added) ? shown : maskPhone(input);
 }
 
 const HAS_SCHEMA = /^https?:\/\//i;

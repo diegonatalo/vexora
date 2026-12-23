@@ -99,6 +99,13 @@ describe("hrefs de contato", () => {
     ["(11) 98765-4321", "tel:+5511987654321"],
     ["(11) 3456-7890", "tel:+551134567890"],
     ["+55 11 98765-4321", "tel:+5511987654321"],
+    ["+351 912 345 678", "tel:+351912345678"],
+    ["(+351) 912-345-678", "tel:+351912345678"],
+    // 11 dígitos, como um celular com DDD
+    ["+1 (212) 555-0123", "tel:+12125550123"],
+    ["+34 612 345 678", "tel:+34612345678"],
+    ["+351 912", undefined],
+    ["+351 912 345 678, ramal 12", undefined],
     ["123", undefined],
   ])("hrefTelefone %j", (input, expected) => {
     expect(phoneHref(input)).toBe(expected);

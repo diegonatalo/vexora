@@ -1,13 +1,76 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { createEmptyExperience } from "@/lib/schema";
+import { parseProfileInput } from "@/lib/profile-input";
+import { createEmptyExperience, type Profile } from "@/lib/schema";
 import { readValues, TestForm } from "@/components/editor/test-form";
 import { ExperienceSection } from "./experience-section";
-import { EducationSection, SkillsSection } from "./list-sections";
+import { CertificationsSection, EducationSection, SkillsSection } from "./list-sections";
 import { PersonalDataSection, SummarySection } from "./simple-sections";
 
 const values = () => readValues(screen.getByTestId("values"));
+
+describe("limite dos textos", () => {
+  const item = { id: "i", course: "", institution: "", start: "", end: "", current: false };
+  const sections: [string, () => React.JSX.Element, Partial<Profile>][] = [
+    ["Dados pessoais", PersonalDataSection, {}],
+    ["Resumo", SummarySection, {}],
+    ["Experiência", ExperienceSection, { experiences: [createEmptyExperience()] }],
+    ["Formação", EducationSection, { educations: [item] }],
+    ["Certificações", CertificationsSection, { certifications: [{ id: "c", name: "", institution: "", year: "" }] }],
+    [
+      "Habilidades",
+      SkillsSection,
+      { skills: [{ title: "", items: [] }], languages: [{ language: "", level: "" }] },
+    ],
+  ];
+
+  it.each(sections)("%s: a tela mostra o mesmo texto que o servidor grava", async (_title, Section, initial) => {
+    render(
+      <TestForm initial={initial}>
+        <Section />
+      </TestForm>,
+    );
+    // e-mail incompleto tem o próprio erro no campo
+    const inputs = screen.getAllByRole("textbox").filter((input) => input.getAttribute("type") !== "email");
+    for (const input of inputs) {
+      await userEvent.click(input);
+      await userEvent.paste("1".repeat(600));
+    }
+    expect(parseProfileInput(values())).toEqual(values());
+  });
+
+  it("idioma, nível e nome do grupo param no limite e avisam", async () => {
+    render(
+      <TestForm initial={{ skills: [{ title: "", items: [] }], languages: [{ language: "", level: "" }] }}>
+        <SkillsSection />
+      </TestForm>,
+    );
+    for (const [label, limit] of [["Nome do grupo", 60], ["Idioma", 40], ["Nível", 40]] as const) {
+      const input = screen.getByRole("textbox", { name: label });
+      await userEvent.click(input);
+      await userEvent.paste("a".repeat(limit - 1));
+      expect(input).not.toHaveAccessibleDescription();
+      await userEvent.paste("bcd");
+      expect(input).toHaveValue(`${"a".repeat(limit - 1)}b`);
+      expect(input).toHaveAccessibleDescription(`Limite de ${limit} caracteres atingido: o que passar disso não entra.`);
+      await userEvent.type(input, "{Backspace}");
+      expect(input).not.toHaveAccessibleDescription();
+    }
+  });
+
+  it("corta também o texto trocado por uma extensão, que ignora o maxLength", () => {
+    render(
+      <TestForm>
+        <SummarySection />
+      </TestForm>,
+    );
+    const input = screen.getByRole("textbox", { name: "Resumo profissional" });
+    fireEvent.change(input, { target: { value: "a".repeat(501) } });
+    expect(input).toHaveValue("a".repeat(500));
+    expect(input).toHaveAccessibleDescription(/Limite de 500 caracteres atingido/);
+  });
+});
 
 describe("PersonalDataSection", () => {
   it("o telefone colado com +55 fica só com DDD e número, inteiro", async () => {
@@ -19,6 +82,35 @@ describe("PersonalDataSection", () => {
     await userEvent.click(screen.getByLabelText("Telefone"));
     await userEvent.paste("+55 (11) 98765-4321");
     expect(screen.getByLabelText("Telefone")).toHaveValue("(11) 98765-4321");
+    expect(values().phone).toBe("(11) 98765-4321");
+  });
+
+  it("o telefone de outro país fica como foi escrito, no campo e no que é salvo", async () => {
+    render(
+      <TestForm>
+        <PersonalDataSection />
+      </TestForm>,
+    );
+    const phone = screen.getByLabelText("Telefone");
+    await userEvent.type(phone, "+351 912 345 678");
+    expect(phone).toHaveValue("+351 912 345 678");
+    expect(parseProfileInput(values())?.phone).toBe("+351 912 345 678");
+
+    await userEvent.clear(phone);
+    await userEvent.paste("+351 912 345 678, ramal 1234567890");
+    expect(phone).toHaveValue("+351 912 345 678, ramal 123456");
+    expect(phone).toHaveAccessibleDescription(/Limite de 30 caracteres atingido/);
+  });
+
+  it("um dígito digitado no meio do telefone completo não tira o último", async () => {
+    render(
+      <TestForm initial={{ phone: "(11) 98765-4321" }}>
+        <PersonalDataSection />
+      </TestForm>,
+    );
+    const phone = screen.getByLabelText("Telefone");
+    await userEvent.type(phone, "0", { initialSelectionStart: 7, initialSelectionEnd: 7 });
+    expect(phone).toHaveValue("(11) 98765-4321");
     expect(values().phone).toBe("(11) 98765-4321");
   });
 });

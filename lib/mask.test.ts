@@ -2,11 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   BASE_GITHUB,
   BASE_LINKEDIN,
+  changePhone,
+  limitText,
   maskMonthYear,
   maskPhone,
   normalizeSocialProfile,
   normalizeSite,
 } from "@/lib/mask";
+
+describe("limitText", () => {
+  it.each([
+    ["abc", "abc"],
+    ["abcd", "abcd"],
+    ["abcde", "abcd"],
+    ["abc😀", "abc"],
+    ["ab😀c", "ab😀"],
+  ])("%j -> %j", (input, expected) => {
+    expect(limitText(input, 4)).toBe(expected);
+  });
+});
 
 describe("mascaraMesAno", () => {
   it.each([
@@ -56,6 +70,13 @@ describe("mascaraTelefone", () => {
     ["+55 55 98765-4321", "(55) 98765-4321"],
     ["055 98765-4321", "(55) 98765-4321"],
     ["(55) 98765-43210", "(55) 98765-4321"],
+    // de outro país: como a pessoa escreveu
+    ["+351 912 345 678", "+351 912 345 678"],
+    ["(+351) 912-345-678", "(+351) 912-345-678"],
+    ["Tel.: +351 912 345 678", "+351 912 345 678"],
+    ["+1 (212) 555-0123", "+1 (212) 555-0123"],
+    ["+56 9 6123 4567", "+56 9 6123 4567"],
+    ["+351 912 345 678, ramal 1234567890", "+351 912 345 678, ramal 123456"],
   ])("%j -> %j", (input, expected) => {
     expect(maskPhone(input)).toBe(expected);
   });
@@ -63,10 +84,47 @@ describe("mascaraTelefone", () => {
   it.each(["+5511987654321", "5511987654321", "011987654321", "11987654321"])(
     "dá o mesmo número digitando %s tecla por tecla",
     (typed) => {
-      const value = [...typed].reduce((shown, key) => maskPhone(shown + key), "");
+      const value = [...typed].reduce((shown, key) => changePhone(shown, shown + key), "");
       expect(value).toBe("(11) 98765-4321");
     },
   );
+});
+
+describe("changePhone", () => {
+  it.each(["+351 912 345 678", "+1 (212) 555-0123", "+54 9 11 2345-6789"])(
+    "o número de outro país %s fica igual digitado tecla por tecla",
+    (typed) => {
+      expect([...typed].reduce((shown, key) => changePhone(shown, shown + key), "")).toBe(typed);
+    },
+  );
+
+  it("no limite de tamanho, o número de outro país não perde o fim", () => {
+    const full = "+351 912 345 678, ramal 123456";
+    expect(changePhone(full, full.replace("912", "9012"))).toBe(full);
+    expect(changePhone(full, full.replace("912", "92"))).toBe(full.replace("912", "92"));
+  });
+
+  it.each([
+    ["(11) 98765-4321", "(11) 987650-4321"],
+    ["(11) 98765-4321", "(11) 98765-43219"],
+    ["(11) 98765-4321", "0(11) 98765-4321"],
+    ["(55) 98765-4321", "(55) 987165-4321"],
+  ])("número completo %j não aceita o dígito a mais de %j", (shown, input) => {
+    expect(changePhone(shown, input)).toBe(shown);
+  });
+
+  it.each([
+    // fixo com 10 dígitos ainda cresce
+    ["(11) 3456-7890", "(11) 93456-7890", "(11) 93456-7890"],
+    // apagar e trocar um dígito
+    ["(11) 98765-4321", "(11) 9876-4321", "(11) 9876-4321"],
+    ["(11) 98765-4321", "(11) 98769-4321", "(11) 98769-4321"],
+    // outro número colado por cima do completo
+    ["(11) 98765-4321", "+55 (21) 91234-5678", "(21) 91234-5678"],
+    ["(11) 98765-4321", "021 91234-5678", "(21) 91234-5678"],
+  ])("%j com %j vira %j", (shown, input, expected) => {
+    expect(changePhone(shown, input)).toBe(expected);
+  });
 });
 
 describe("links", () => {
