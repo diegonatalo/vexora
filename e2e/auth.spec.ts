@@ -270,7 +270,7 @@ test("sair pelo logo logo depois de digitar salva a edição em vez de descartá
   }).toPass();
 });
 
-test("salvamento falhando com algo digitado: o logo pergunta antes de sair", async ({ page, baseURL }) => {
+test("salvamento falhando: sair pergunta antes, e a volta da conexão salva sozinha", async ({ page, baseURL }) => {
   await signUpByApi(page.request, baseURL!);
   await openEditor(page);
   await page.context().setOffline(true);
@@ -283,8 +283,26 @@ test("salvamento falhando com algo digitado: o logo pergunta antes de sair", asy
   await expect(page).toHaveURL("/app");
   await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Digitado sem conexão");
 
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  // sair da conta também pergunta, antes de encerrar a sessão
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page).toHaveURL("/app");
+
+  // a conexão voltou: salva sozinho, sem nova edição
   await page.context().setOffline(false);
-  page.once("dialog", (dialog) => void dialog.accept());
-  await logo.click();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Digitado sem conexão");
+});
+
+test("sair logo depois de digitar salva a edição antes de encerrar a sessão", async ({ page, baseURL }) => {
+  const email = await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Digitado antes de sair");
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL("/");
+
+  await page.goto("/entrar");
+  await signIn(page, email);
+  await expect(page.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Digitado antes de sair");
 });
