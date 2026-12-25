@@ -94,32 +94,37 @@ export const PrivacyPage = () => (
                 <li>
                   <strong>Sessão:</strong> o endereço IP e o navegador de cada sessão, para manter você conectado.
                   Base legal: legítimo interesse (segurança). Até você sair ou até 30 dias sem uso. A sessão vencida
-                  é apagada automaticamente.
+                  sai na limpeza automática, explicada abaixo.
                 </li>
                 <li>
                   <strong>Tentativas:</strong> uma contagem por endereço IP das tentativas de login e dos pedidos de
                   e-mail, para barrar abusos. Ela não fica ligada à conta. Os e-mails da conta também têm uma
                   contagem por destinatário, guardada só como hash do endereço. Base legal: legítimo interesse
-                  (segurança). São apagadas sozinhas, em geral em poucos minutos e no máximo 1 dia depois da última
-                  tentativa.
+                  (segurança). Ficam até 1 dia depois da última tentativa, e então saem na limpeza automática.
                 </li>
                 <li>
                   <strong>Contagem de salvamentos:</strong> só o número de salvamentos do currículo no último minuto,
-                  ligado à conta, para limitar o volume de gravações. Base legal: legítimo interesse (segurança). É
-                  apagada sozinha 1 dia depois do último salvamento, e na hora se você excluir a conta.
+                  ligado à conta, para limitar o volume de gravações. Base legal: legítimo interesse (segurança). Fica
+                  até 1 dia depois do último salvamento, e então sai na limpeza automática, ou na hora, se você excluir a
+                  conta.
                 </li>
                 <li>
                   <strong>Links dos e-mails da conta:</strong> o de confirmar o e-mail vence em 24 horas e o de
-                  trocar a senha, em 1 hora. Base legal: execução de contrato. Depois de vencer, são apagados
-                  automaticamente, e saem na hora se você excluir a conta. O link de confirmação leva no endereço o
+                  trocar a senha, em 1 hora. Base legal: execução de contrato. Depois de vencer, saem na limpeza
+                  automática, ou na hora, se você excluir a conta. O link de confirmação leva no endereço o
                   seu e-mail e o id da conta, então eles aparecem no registro de acesso da hospedagem quando você
                   abre o link.
                 </li>
                 <li>
-                  <strong>Cadastro sem confirmar:</strong> se o e-mail nunca for confirmado, o cadastro é apagado
-                  automaticamente depois de 7 dias.
+                  <strong>Cadastro sem confirmar:</strong> se o e-mail nunca for confirmado, o cadastro fica por 7 dias, e
+                  então sai na limpeza automática.
                 </li>
               </ul>
+              <p>
+                <strong>Limpeza automática:</strong> roda quando alguém entra no Vexora, seja quem for, no máximo uma vez
+                por hora. O que passou do prazo é apagado nela: em geral, no primeiro login de qualquer pessoa depois do
+                prazo, e não no minuto em que ele termina.
+              </p>
               <p>
                 Esses dados ficam num banco de dados Postgres, ligados à sua conta, e só são usados para o Vexora
                 funcionar. O PDF é gerado no seu navegador e não passa pelo servidor.
