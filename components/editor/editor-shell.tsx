@@ -203,13 +203,14 @@ export const EditorShell = ({
   const checks = useMemo(
     () =>
       prepared
-        ? runChecks({ profile, cv: prepared.cv, pdf: prepared.measurement })
+        ? // o perfil completo: a mensagem cita o número do cartão, contando os ocultos
+          runChecks({ profile: originalProfile, cv: prepared.cv, pdf: prepared.measurement })
         : null,
-    [profile, prepared],
+    [originalProfile, prepared],
   );
   const suggestions = useMemo(
-    () => (doesNotFit ? suggestTrim(profile) : []),
-    [doesNotFit, profile],
+    () => (doesNotFit ? suggestTrim(originalProfile) : []),
+    [doesNotFit, originalProfile],
   );
 
   const status = sectionStatuses(originalProfile);

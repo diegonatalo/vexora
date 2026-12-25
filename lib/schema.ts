@@ -44,7 +44,7 @@ export const TEXT_LIMITS = {
 /** `undefined` conta como exibido (dados salvos antes deste campo existir). */
 const visible = z.boolean().optional();
 
-const DATE_MM_YYYY = /^(0[1-9]|1[0-2])\/\d{4}$/;
+export const DATE_MM_YYYY = /^(0[1-9]|1[0-2])\/\d{4}$/;
 
 /** Converte "MM/AAAA" em número comparável (meses desde o ano 0). */
 export function monthsOf(data: string): number {
@@ -62,12 +62,22 @@ const optionalUrl = z.union([
   z.url({ protocol: /^https?$/, message: "Informe uma URL válida." }),
 ]);
 
-/** Valida datas de início/fim: se `atual`, ignora o fim; senão exige início <= fim. */
-function validatePeriod(
-  v: { start: string; end: string; current: boolean },
-  ctx: z.RefinementCtx,
-) {
-  if (!v.current && v.start && v.end && monthsOf(v.start) > monthsOf(v.end)) {
+const emailText = z.email({ message: "Informe um e-mail válido." });
+
+/** A regra de e-mail do servidor, para as checagens dizerem o mesmo que ele. */
+export const isValidEmail = (text: string) => emailText.safeParse(text).success;
+
+/** A regra de link do servidor (endereço http ou https completo). */
+export const isValidUrl = (text: string) => text !== "" && optionalUrl.safeParse(text).success;
+
+type Period = { start: string; end: string; current: boolean };
+
+/** Fim antes do início (`current` ignora o fim). */
+export const endsBeforeStart = (v: Period) =>
+  !v.current && v.start !== "" && v.end !== "" && monthsOf(v.start) > monthsOf(v.end);
+
+function validatePeriod(v: Period, ctx: z.RefinementCtx) {
+  if (endsBeforeStart(v)) {
     ctx.addIssue({
       code: "custom",
       path: ["end"],
@@ -144,7 +154,7 @@ export const profileSchema = z.object({
   phone: z.string().trim().max(TEXT_LIMITS.phone),
   email: z.union([
     z.literal(""),
-    z.email({ message: "Informe um e-mail válido." }),
+    emailText,
   ]),
   links: z.object({
     linkedin: optionalUrl,

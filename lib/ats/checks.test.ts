@@ -13,6 +13,7 @@ import {
   type AtsContext,
 } from "@/lib/ats/checks";
 import { buildCv } from "@/lib/pdf/cv-model";
+import { parseProfileInput } from "@/lib/profile-input";
 import type { Measurement } from "@/types/pdf";
 import {
   createEmptyExperience,
@@ -260,6 +261,24 @@ describe("datas", () => {
     p.educations[0].end = "12/19";
     expect(checkStandardDates(ctx({}, p)).fix).toContain("formações");
   });
+  it("ignora itens ocultos", () => {
+    const p = profile();
+    p.experiences.push({ ...p.experiences[0], id: "oculta", start: "2021", visible: false });
+    p.educations.push({ ...p.educations[0], id: "f2", end: "", visible: false });
+    expect(checkStandardDates(ctx({}, p)).ok).toBe(true);
+  });
+  it("fim anterior ao início reprova e cita o número do cartão", () => {
+    const p = profile();
+    p.experiences.unshift({ ...createEmptyExperience(), visible: false });
+    p.experiences[1] = { ...p.experiences[1], start: "05/2023", end: "01/2020", current: false };
+    expect(checkStandardDates(ctx({}, p))).toMatchObject({
+      ok: false,
+      problem: "Data de fim anterior à de início.",
+      fix: "Corrija o período em Experiência 2.",
+    });
+    // o servidor também não guarda essa data
+    expect(parseProfileInput(p)!.experiences[1].end).toBe("");
+  });
   it("ignora itens em branco (recém-adicionados)", () => {
     const p = profile();
     p.experiences.push(createEmptyExperience());
@@ -280,6 +299,20 @@ describe("contato", () => {
     const p = profile();
     p.email = "ana@";
     expect(checkContact(ctx({}, p)).problem).toBe("Falta e-mail.");
+  });
+  it.each(["ana@exemplo.com", "ana@", "josé@exemplo.com", "ana,souza@exemplo.com", "ana@exemplo.com "])(
+    "e-mail %j: a checagem concorda com o que o servidor guarda",
+    (email) => {
+      const p = { ...profile(), email };
+      const stored = parseProfileInput(p)!.email !== "";
+      expect(checkContact(ctx({}, p)).ok).toBe(stored);
+    },
+  );
+  it("LinkedIn que o servidor não guarda conta como ausente", () => {
+    const p = profile();
+    p.links.linkedin = "https://";
+    expect(parseProfileInput(p)!.links.linkedin).toBe("");
+    expect(checkContact(ctx({}, p)).problem).toBe("Sem link do LinkedIn.");
   });
   it("LinkedIn ausente é só aviso, no texto do design", () => {
     const p = profile();

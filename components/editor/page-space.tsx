@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { Icon } from "@/components/ui/icons";
 import { CARD } from "@/components/ui/styles";
+import { FIT_LEVELS } from "@/lib/fit";
 import type { LayoutFit } from "@/types/pdf";
 import type { Measurement } from "@/types/pdf";
 
@@ -13,6 +14,19 @@ type Props = {
   fitted: boolean;
   /** O que enxugar quando não cabe (tópicos mais longos primeiro). */
   suggestions: string[];
+};
+
+/**
+ * O espaço que resta. A medida vale para o espaçamento atual: antes do último nível de
+ * ajuste, encher a página ainda não é o limite, porque o layout pode ser compactado.
+ */
+const freeSpaceText = (freeLines: number, canCompact: boolean) => {
+  const left = freeLines === 1 ? "Resta cerca de 1 linha" : `Restam cerca de ${freeLines} linhas`;
+  if (canCompact)
+    return freeLines > 0
+      ? `${left} neste espaçamento. Depois disso, o layout ainda pode ser compactado.`
+      : "Neste espaçamento não cabe mais nada, mas o layout ainda pode ser compactado.";
+  return freeLines > 0 ? `${left} antes de estourar a página.` : "A página está cheia.";
 };
 
 /** Cartão "Espaço da página": barra de uso e aviso de estouro. */
@@ -63,11 +77,7 @@ export const PageSpace = ({ measurement, layoutFit, fitted, suggestions }: Props
 
       {measurement && !overflowed && (
         <p className="text-muted mt-3 text-sm">
-          {measurement.freeLines > 0
-            ? `Restam cerca de ${measurement.freeLines} ${
-                measurement.freeLines === 1 ? "linha" : "linhas"
-              } antes de estourar a página.`
-            : "A página está cheia."}
+          {freeSpaceText(measurement.freeLines, (layoutFit?.level ?? 0) < FIT_LEVELS.length - 1)}
         </p>
       )}
 

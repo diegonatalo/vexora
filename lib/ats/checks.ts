@@ -2,7 +2,7 @@ import { COMPATIBLE_FONTS, USED_FONTS } from "@/lib/pdf/fonts";
 import { SECTION_TITLES, type CvModel } from "@/lib/pdf/cv-model";
 import type { Measurement } from "@/types/pdf";
 import { unsupportedCharacters } from "@/lib/pdf/text";
-import type { Profile } from "@/lib/schema";
+import { DATE_MM_YYYY, endsBeforeStart, isValidEmail, isValidUrl, type Profile } from "@/lib/schema";
 import { suggestTrim } from "@/lib/ats/trim";
 import { isVisible } from "@/lib/visibility";
 
@@ -20,6 +20,7 @@ export type Check = {
 };
 
 export type AtsContext = {
+  /** O perfil completo, com os itens ocultos: a posição é o número que o editor mostra. */
   profile: Profile;
   /** O que foi escrito no PDF. */
   cv: CvModel;
@@ -28,9 +29,6 @@ export type AtsContext = {
   /** Fontes do documento (padrão: as que o CvDocument usa). */
   fonts?: readonly string[];
 };
-
-const DATE_MM_YYYY = /^(0[1-9]|1[0-2])\/\d{4}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const normalize = (s: string) =>
   s
@@ -239,19 +237,33 @@ export function checkStandardDates({ profile }: AtsContext): Check {
   const title = "Datas no padrão MM/AAAA";
   const invalid = (d: string) => !DATE_MM_YYYY.test(d);
 
-  // Itens em branco (recém-adicionados) não entram no PDF, então não contam.
-  const invalidExperiences = profile.experiences.filter(
+  // Itens ocultos ou em branco (recém-adicionados) não entram no PDF, então não contam.
+  const experiences = profile.experiences.filter(
     (e) =>
-      (e.jobTitle.trim() || e.company.trim() || e.bullets.some((t) => t.trim())) &&
-      (invalid(e.start) || (!e.current && invalid(e.end))),
+      isVisible(e) &&
+      (e.jobTitle.trim() || e.company.trim() || e.bullets.some((t) => t.trim())),
   );
-  const invalidEducations = profile.educations.filter(
-    (f) =>
-      (f.course.trim() || f.institution.trim()) &&
-      (invalid(f.start) || (!f.current && invalid(f.end))),
+  const educations = profile.educations.filter(
+    (f) => isVisible(f) && (f.course.trim() || f.institution.trim()),
   );
+  const badFormat = (v: { start: string; end: string; current: boolean }) =>
+    invalid(v.start) || (!v.current && invalid(v.end));
+  const invalidExperiences = experiences.filter(badFormat);
+  const invalidEducations = educations.filter(badFormat);
   if (invalidExperiences.length + invalidEducations.length === 0) {
-    return { id: "dates", ok: true, title };
+    const reversed = [
+      ...experiences.filter(endsBeforeStart).map((e) => `Experiência ${profile.experiences.indexOf(e) + 1}`),
+      ...educations.filter(endsBeforeStart).map((f) => `Formação ${profile.educations.indexOf(f) + 1}`),
+    ];
+    if (reversed.length === 0) return { id: "dates", ok: true, title };
+    return {
+      id: "dates",
+      ok: false,
+      title,
+      severity: "error",
+      problem: "Data de fim anterior à de início.",
+      fix: `Corrija o período em ${reversed.join(", ")}.`,
+    };
   }
   const where =
     invalidExperiences.length > 0 && invalidEducations.length > 0
@@ -272,7 +284,7 @@ export function checkStandardDates({ profile }: AtsContext): Check {
 export function checkContact({ profile }: AtsContext): Check {
   const title = "Contato completo";
   const missing = [
-    EMAIL.test(profile.email.trim()) ? null : "e-mail",
+    isValidEmail(profile.email) ? null : "e-mail",
     profile.phone.trim() ? null : "telefone",
   ].filter((x): x is string => x !== null);
 
@@ -286,7 +298,7 @@ export function checkContact({ profile }: AtsContext): Check {
       fix: "Preencha em Dados pessoais: o ATS e o recrutador precisam.",
     };
   }
-  if (!profile.links.linkedin.trim()) {
+  if (!isValidUrl(profile.links.linkedin)) {
     return {
       id: "contact",
       ok: false,

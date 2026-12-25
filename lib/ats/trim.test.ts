@@ -22,6 +22,21 @@ describe("sugerirEnxugar", () => {
     expect(s[2]).toContain("tópico 3 da Experiência 1");
   });
 
+  it("com itens ocultos, cita o número do cartão e não sugere mexer no que não vai para o CV", () => {
+    const p = createEmptyProfile();
+    p.experiences = [
+      { ...createEmptyExperience(), visible: false, bullets: ["a".repeat(110), "", ""] },
+      { ...createEmptyExperience(), bullets: ["b".repeat(50), "", ""] },
+      { ...createEmptyExperience(), bullets: ["c".repeat(100), "", ""] },
+    ];
+    p.skills = [{ title: "Oculto", items: Array.from({ length: 30 }, (_, i) => `L${i}`), visible: false }];
+    p.certifications = [1, 2, 3].map((n) => ({ id: String(n), name: "x", institution: "y", year: "2020", visible: n > 1 }));
+    expect(suggestTrim(p)).toEqual([
+      "Encurte o tópico 1 da Experiência 3 (100 caracteres).",
+      "Encurte o tópico 1 da Experiência 2 (50 caracteres).",
+    ]);
+  });
+
   it("sugere reduzir resumo, habilidades e certificações, até 4 itens", () => {
     const p = createEmptyProfile();
     p.experiences = [

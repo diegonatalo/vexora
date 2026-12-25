@@ -102,7 +102,7 @@ describe("navegação", () => {
 
   it("marca a seção ativa com aria-current", async () => {
     const { user } = build((d) => {
-      d.profile.experiences = [createEmptyExperience()];
+      d.profile.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev" }];
     });
     await jumpTo(user, "Experiência");
     const item = screen.getByRole("button", { name: /^Experiência/ });
@@ -373,7 +373,7 @@ describe("verificação ATS e espaço da página", () => {
     expect(await screen.findByText("9 de 9 ok")).toBeInTheDocument();
     expect(screen.getByText("78% usado")).toBeInTheDocument();
     expect(
-      screen.getByText("Restam cerca de 5 linhas antes de estourar a página."),
+      screen.getByText(/^Restam cerca de 5 linhas neste espaçamento\./),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Espaço da página usado" }),
@@ -426,6 +426,24 @@ describe("verificação ATS e espaço da página", () => {
       "Encurte o tópico 1 da Experiência 1 (109 caracteres).",
     );
     expect(screen.getByText("130% usado")).toBeInTheDocument();
+  });
+
+  it("com um item oculto, sugestões e checagens citam o número do cartão", async () => {
+    prepareMock.mockImplementation(async (p: Profile) =>
+      fakePrepared(p, { fitted: false }),
+    );
+    build((d) => {
+      d.profile.fullName = "Ana";
+      d.profile.experiences = [
+        { ...createEmptyExperience(), visible: false, bullets: ["a".repeat(110), "", ""] },
+        { ...createEmptyExperience(), jobTitle: "Dev", bullets: ["b".repeat(50), "", ""] },
+        { ...createEmptyExperience(), jobTitle: "Łódź", bullets: ["c".repeat(100), "", ""] },
+      ];
+    });
+    const alertMessage = await screen.findByRole("alert");
+    expect(alertMessage).toHaveTextContent("Encurte o tópico 1 da Experiência 3 (100 caracteres).");
+    expect(alertMessage).not.toHaveTextContent("Experiência 1 ");
+    expect(screen.getByText(/saem trocados no PDF: Experiência 3 \(Ł ź\)/)).toBeInTheDocument();
   });
 });
 
