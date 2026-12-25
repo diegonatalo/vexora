@@ -496,3 +496,78 @@ describe("conflito", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe("conflito: foco", () => {
+  const saved = { ...createEmptyProfile(), fullName: "Da outra aba" };
+  const shell = (state: "saved" | "saving" | "conflict", extra: Partial<Parameters<typeof EditorShell>[0]> = {}) => (
+    <EditorShell
+      initialData={{ profile: createEmptyProfile() }}
+      state={state}
+      conflict={state === "conflict" ? { profile: saved, version: 7 } : null}
+      onChange={() => {}}
+      {...extra}
+    />
+  );
+
+  it("o aviso recebe o foco, o Tab leva às opções e a escolha devolve o foco ao campo", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell("saving"));
+    const field = screen.getByRole("textbox", { name: "Nome completo" });
+    await user.type(field, "Ana");
+    rerender(shell("conflict"));
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("salvo em outra aba");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Usar o que foi salvo" })).toHaveFocus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    rerender(shell("saving"));
+    expect(field).toHaveFocus();
+  });
+
+  it("sem campo para voltar, o foco vai ao título da seção", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell("conflict"));
+    await user.click(screen.getByRole("button", { name: "Usar o que foi salvo" }));
+    rerender(shell("saved"));
+    expect(screen.getByRole("heading", { level: 1, name: "Dados pessoais" })).toHaveFocus();
+  });
+});
+
+describe("estado do salvamento", () => {
+  const show = (props: Partial<Parameters<typeof EditorShell>[0]>) =>
+    render(
+      <EditorShell initialData={{ profile: createEmptyProfile() }} state="saved" onChange={() => {}} {...props} />,
+    );
+
+  it.each(["error", "busy", "unauthorized"] as const)("%s: tem o botão Tentar de novo", async (state) => {
+    const onRetry = vi.fn();
+    show({ state, onRetry });
+    await userEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Tentar de novo" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("cita os campos que não foram guardados, em vez de dizer que salvou tudo", () => {
+    show({ discarded: ["E-mail", "Experiência 1 (Fim)"] });
+    expect(
+      screen.getByText("Salvo, menos: E-mail, Experiência 1 (Fim). Corrija os campos para guardá-los."),
+    ).toHaveAttribute("role", "status");
+    expect(screen.queryByText("Salvo na sua conta")).toBeNull();
+  });
+
+  it("cada estado tem um desenho próprio, não só outra cor", () => {
+    const icon = (props: Partial<Parameters<typeof EditorShell>[0]>, text: string) => {
+      const { unmount } = show(props);
+      const drawing = screen.getByText(text).parentElement!.querySelector("svg")!.innerHTML;
+      unmount();
+      return drawing;
+    };
+    const drawings = [
+      icon({ state: "saved" }, "Salvo na sua conta"),
+      icon({ state: "saving" }, "Salvando…"),
+      icon({ state: "error" }, "Não foi possível salvar"),
+    ];
+    expect(new Set(drawings).size).toBe(3);
+    expect(icon({ state: "saved", discarded: ["E-mail"] }, "Salvo em parte")).toBe(drawings[2]);
+  });
+});

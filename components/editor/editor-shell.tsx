@@ -2,7 +2,17 @@
 
 import { BrandLink } from "@/components/landing/brand-link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtsCard } from "@/components/editor/ats-card";
@@ -20,6 +30,7 @@ import {
   SkillsSection,
 } from "@/components/editor/sections/list-sections";
 import { useAnalysis } from "@/hooks/use-analysis";
+import { useHeaderHeight } from "@/hooks/use-header-height";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BUTTON, CARD } from "@/components/ui/styles";
 import { Icon } from "@/components/ui/icons";
@@ -55,6 +66,48 @@ const STATE_TEXT: Record<SaveState | "loading", string> = {
   busy: "Não foi possível salvar",
 };
 
+/** Um ícone por estado: em telas pequenas o texto some, e a cor não pode ser o único sinal. */
+const stateIcon = (state: SaveState | "loading", partial: boolean) => {
+  if (state === "saving" || state === "loading") return <Icon name="clock" size={15} className="animate-pulse" />;
+  if (state === "saved" && !partial) return <Icon name="check" size={15} strokeWidth={3} className="text-ok" />;
+  return <Icon name="alert" size={15} className="text-warn-icon" />;
+};
+
+/** "Salvo, menos: …", com no máximo três campos pelo nome. */
+const partialSaveText = (discarded: string[]) => {
+  if (discarded.length === 0) return "";
+  const more = discarded.length - 3;
+  const fields = discarded.slice(0, 3).join(", ") + (more > 0 ? ` e mais ${more}` : "");
+  return `Salvo, menos: ${fields}. ${discarded.length === 1 ? "Corrija o campo para guardá-lo." : "Corrija os campos para guardá-los."}`;
+};
+
+/** Aviso dentro do cabeçalho fixo, com as saídas ao lado. */
+const HeaderNotice = ({
+  text,
+  role = "alert",
+  ref,
+  children,
+}: {
+  text: string;
+  role?: "alert" | "status";
+  /** Para levar o foco ao aviso. */
+  ref?: Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) => (
+  <div
+    ref={ref}
+    tabIndex={ref ? -1 : undefined}
+    role={role}
+    className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
+  >
+    <span className="flex items-center gap-1.5">
+      <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
+      {text}
+    </span>
+    {children}
+  </div>
+);
+
 const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
   personal: PersonalDataSection,
   summary: SummarySection,
@@ -68,10 +121,12 @@ const SECTION_COMPONENT: Record<SectionId, () => React.JSX.Element> = {
 type Props = {
   initialData: AppData;
   state: SaveState;
+  /** Campos inválidos que o servidor não guardou no último salvamento. */
+  discarded?: string[];
   onChange: (data: AppData) => void;
   /** Recarrega a página (outra conta entrou neste navegador). */
   onReload?: () => void;
-  /** Volta a salvar depois de entrar de novo. */
+  /** Tenta salvar já (falha de rede, ou depois de entrar de novo). */
   onRetry?: () => void;
   /** O que está salvo, quando outra aba ou aparelho salvou antes desta. */
   conflict?: Conflict | null;
@@ -90,6 +145,7 @@ type Props = {
 export const EditorShell = ({
   initialData,
   state,
+  discarded = [],
   onChange,
   onReload = () => window.location.reload(),
   onRetry = () => {},
@@ -156,6 +212,28 @@ export const EditorShell = ({
     }
     document.getElementById("section-title")?.focus();
   }, [active]);
+
+  const headerRef = useRef<HTMLElement>(null);
+  useHeaderHeight(headerRef);
+
+  // Os avisos tiram o foco do lugar: o conflito desliga o campo em uso, e a escolha some com
+  // o próprio botão. Aberto, o conflito recebe o foco; resolvido um aviso, ele volta ao
+  // último campo usado ou, se o campo não existe mais, ao título da seção.
+  const conflictRef = useRef<HTMLDivElement>(null);
+  const lastFieldRef = useRef<HTMLElement | null>(null);
+  const returnFocusRef = useRef(false);
+  const hasConflict = state === "conflict" && conflict !== null;
+  useEffect(() => {
+    // um diálogo aberto prende o foco: o aviso espera
+    if (hasConflict && !document.activeElement?.closest("[role=alertdialog]")) conflictRef.current?.focus();
+  }, [hasConflict]);
+  useEffect(() => {
+    if (!returnFocusRef.current || hasConflict) return;
+    returnFocusRef.current = false;
+    const field = lastFieldRef.current;
+    field?.focus();
+    if (!field || document.activeElement !== field) document.getElementById("section-title")?.focus();
+  }, [state, outdated, hasConflict]);
 
   const originalProfile = useWatch({ control: form.control }) as Profile;
   // O que vai para o CV: sem os itens com "Exibir no CV" desligado.
@@ -229,9 +307,24 @@ export const EditorShell = ({
       ? "O CV passa de 1 página: enxugue o conteúdo para baixar."
       : null;
 
+  const partialText = state === "saved" || state === "saving" ? partialSaveText(discarded) : "";
+  const partial = partialText !== "";
+  const retryButton = (
+    <button
+      type="button"
+      className={BUTTON.secondary}
+      onClick={() => {
+        onRetry();
+        returnFocusRef.current = true;
+      }}
+    >
+      Tentar de novo
+    </button>
+  );
+
   return (
     <FormProvider {...form}>
-      <header data-editor-header className="border-line bg-surface/90 sticky top-0 z-30 border-b backdrop-blur-md">
+      <header ref={headerRef} data-editor-header className="border-line bg-surface/90 sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex min-h-16 max-w-[1680px] flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
           <BrandLink wordmarkClassName="max-sm:hidden" />
           {profile.fullName.trim() && (
@@ -248,17 +341,10 @@ export const EditorShell = ({
               data-saving={shownState === "saving" || shownState === "loading" ? true : undefined}
               className="border-line text-muted flex h-8 items-center gap-2 rounded-full border px-3 text-[13px]"
             >
-              <span
-                aria-hidden="true"
-                className={`size-[7px] rounded-full ${
-                  shownState === "saved"
-                    ? "bg-ok"
-                    : shownState === "saving" || shownState === "loading"
-                      ? "bg-field animate-pulse"
-                      : "bg-warn-icon"
-                }`}
-              />
-              <span className="max-sm:sr-only">{STATE_TEXT[shownState]}</span>
+              {stateIcon(shownState, partial)}
+              <span className="max-sm:sr-only">
+                {shownState === "saved" && partial ? "Salvo em parte" : STATE_TEXT[shownState]}
+              </span>
             </p>
             <ThemeToggle />
             <button
@@ -284,112 +370,83 @@ export const EditorShell = ({
               {downloadReason}
             </p>
           )}
+          {/* a região existe antes do aviso, para o leitor de tela ler quando ele aparece */}
+          <p role="status" className={partialText ? "text-warn-ink basis-full text-right text-[13px]" : "sr-only"}>
+            {partialText}
+          </p>
           {state === "conflict" && conflict && (
-            <div
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
+            <HeaderNotice
+              ref={conflictRef}
+              text="O currículo foi salvo em outra aba ou aparelho. O que você digitou aqui ainda não foi salvo: escolha qual versão fica."
             >
-              <span className="flex items-center gap-1.5">
-                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-                O currículo foi salvo em outra aba ou aparelho. O que você digitou aqui ainda não foi salvo: escolha qual versão fica.
-              </span>
               <button
                 type="button"
                 className={BUTTON.secondary}
-                onClick={() => showSaved(onAcceptSaved())}
+                onClick={() => {
+                  showSaved(onAcceptSaved());
+                  returnFocusRef.current = true;
+                }}
               >
                 Usar o que foi salvo
               </button>
-              <button type="button" className={BUTTON.secondary} onClick={onKeepMine}>
-                Manter o desta aba
-              </button>
-            </div>
-          )}
-          {outdated && state !== "conflict" && (
-            <div
-              role="status"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
-            >
-              <span className="flex items-center gap-1.5">
-                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-                O currículo foi alterado em outra aba ou aparelho. Esta tela mostra uma versão anterior.
-              </span>
               <button
                 type="button"
                 className={BUTTON.secondary}
-                onClick={() => showSaved(onLoadSaved())}
+                onClick={() => {
+                  onKeepMine();
+                  returnFocusRef.current = true;
+                }}
+              >
+                Manter o desta aba
+              </button>
+            </HeaderNotice>
+          )}
+          {outdated && state !== "conflict" && (
+            <HeaderNotice
+              role="status"
+              text="O currículo foi alterado em outra aba ou aparelho. Esta tela mostra uma versão anterior."
+            >
+              <button
+                type="button"
+                className={BUTTON.secondary}
+                onClick={() => {
+                  showSaved(onLoadSaved());
+                  returnFocusRef.current = true;
+                }}
               >
                 Carregar a versão salva
               </button>
-            </div>
+            </HeaderNotice>
           )}
           {state === "unauthorized" && (
-            <div
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
-            >
-              <span className="flex items-center gap-1.5">
-                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-                Sua sessão terminou. Entre de novo em outra aba e volte aqui: o que você digitou continua nesta.
-              </span>
+            <HeaderNotice text="Sua sessão terminou. Entre de novo em outra aba e volte aqui: o que você digitou continua nesta.">
               <a className={BUTTON.secondary} href={paths.signIn} target="_blank" rel="noopener">
                 Entrar de novo
               </a>
-              <button type="button" className={BUTTON.secondary} onClick={onRetry}>
-                Tentar de novo
-              </button>
-            </div>
+              {retryButton}
+            </HeaderNotice>
           )}
           {state === "account_changed" && (
-            <div
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 border px-3 py-2 text-sm"
-            >
-              <span className="flex items-center gap-1.5">
-                <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-                Outra conta entrou neste navegador. Recarregue para ver a conta atual; o que não foi salvo aqui se perde.
-              </span>
+            <HeaderNotice text="Outra conta entrou neste navegador. Recarregue para ver a conta atual; o que não foi salvo aqui se perde.">
               <button type="button" className={BUTTON.secondary} onClick={onReload}>
                 Recarregar
               </button>
-            </div>
+            </HeaderNotice>
           )}
           {state === "invalid" && (
-            <p
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
-            >
-              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-              Não foi possível salvar: o currículo passou do tamanho máximo ou tem um dado que não é aceito. Revise a última alteração.
-            </p>
+            <HeaderNotice text="Não foi possível salvar: o currículo passou do tamanho máximo ou tem um dado que não é aceito. Revise a última alteração." />
           )}
           {state === "busy" && (
-            <p
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
-            >
-              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-              Foram muitos salvamentos em pouco tempo, e a última alteração não foi salva. Espere um minuto: a próxima edição tenta de novo.
-            </p>
+            <HeaderNotice text="Foram muitos salvamentos em pouco tempo, e a última alteração ainda não foi salva. Deixe esta aba aberta: o app tenta de novo sozinho daqui a pouco.">
+              {retryButton}
+            </HeaderNotice>
           )}
           {state === "error" && (
-            <p
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
-            >
-              <Icon name="alert" size={16} className="text-warn-icon shrink-0" />
-              Não foi possível salvar. Verifique sua conexão: a próxima edição tenta de novo.
-            </p>
+            <HeaderNotice text="Não foi possível salvar. Verifique sua conexão e deixe esta aba aberta: o app tenta de novo sozinho.">
+              {retryButton}
+            </HeaderNotice>
           )}
-          {pdfError && (
-            <p
-              role="alert"
-              className="text-warn-ink bg-warn-bg border-warn-line rounded-field flex basis-full items-center justify-end gap-1.5 border px-3 py-2 text-sm"
-            >
-              <Icon name="alert" size={16} className="text-warn-icon" />
-              {pdfError}
-            </p>
-          )}
+          {pdfError && <HeaderNotice text={pdfError} />}
         </div>
       </header>
 
@@ -416,6 +473,9 @@ export const EditorShell = ({
             onSubmit={(e) => e.preventDefault()}
             noValidate
             aria-label="Editor do perfil"
+            onFocusCapture={(e) => {
+              lastFieldRef.current = e.target;
+            }}
           >
             {/* Durante um conflito ou com outra conta, o que se digita não seria salvo: a edição trava. */}
             <fieldset
@@ -424,7 +484,8 @@ export const EditorShell = ({
             >
               <ActiveSection />
             </fieldset>
-            <div className="border-line mt-10 -mx-5 flex items-center justify-between gap-3 border-t px-5 pt-5 sm:-mx-8 sm:px-8 lg:-mx-9 lg:px-9">
+            {/* em 320 px, dois nomes compridos não cabem lado a lado: o próximo desce */}
+            <div className="border-line mt-10 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t px-5 pt-5 sm:-mx-8 sm:px-8 lg:-mx-9 lg:px-9">
               {previous ? (
                 <button
                   type="button"
@@ -440,7 +501,7 @@ export const EditorShell = ({
               {next && (
                 <button
                   type="button"
-                  className={BUTTON.inverse}
+                  className={`${BUTTON.inverse} ml-auto`}
                   onClick={() => setActive(next.id)}
                 >
                   {next.title}

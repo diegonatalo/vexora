@@ -185,6 +185,7 @@ export const CardItem = ({
   onRemove,
   removeLabel,
   handle,
+  moves,
   visible,
   onCollapse,
   collapseLabel,
@@ -197,6 +198,8 @@ export const CardItem = ({
   removeLabel: string;
   /** Alça de arrastar (ver sortable.tsx). */
   handle?: ReactNode;
+  /** Botões Subir e Descer (ver sortable.tsx). */
+  moves?: ReactNode;
   /** Interruptor "Exibir no CV" (ver VisibilityToggle). */
   visible?: ReactNode;
   /** Mostra o botão "Recolher" (card que pode ser recolhido). */
@@ -230,7 +233,8 @@ export const CardItem = ({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {moves}
           {visible}
           {onCollapse && (
             <button

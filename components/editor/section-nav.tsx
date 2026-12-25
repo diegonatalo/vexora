@@ -61,6 +61,8 @@ export const SectionNav = ({
               <button
                 type="button"
                 onClick={() => onSelect(id)}
+                // na faixa do celular, o navegador não rola até um botão que já aparece só em parte
+                onFocus={(e) => e.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
                 aria-current={isActive ? "step" : undefined}
                 className={`flex min-h-11 w-full items-center gap-2.5 rounded-full border px-3.5 text-left text-sm whitespace-nowrap transition-colors duration-150 lg:rounded-[9px] lg:border-0 lg:px-2.5 lg:text-[14.5px] lg:whitespace-normal ${
                   isActive

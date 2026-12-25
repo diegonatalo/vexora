@@ -27,7 +27,17 @@ const download = (content: string, type: string, name: string) => {
 };
 
 /** A conta logada, com Baixar meus dados, Sair, Sair de todos os aparelhos e Excluir conta (que pede a senha). */
-export const AccountCard = ({ account }: { account: Account }) => {
+export const AccountCard = ({
+  account,
+  beforeSignOut = async () => true,
+  onSignedOut = () => {},
+}: {
+  account: Account;
+  /** Salva o que está pendente antes de encerrar a sessão; `false` cancela a saída. */
+  beforeSignOut?: () => Promise<boolean>;
+  /** A sessão acabou (saiu ou excluiu a conta), antes de trocar de página. */
+  onSignedOut?: () => void;
+}) => {
   const titleId = useId();
   const passwordId = useId();
   const [pending, setPending] = useState(false);
@@ -55,6 +65,11 @@ export const AccountCard = ({ account }: { account: Account }) => {
     if (pending) return;
     setPending(true);
     setError(null);
+    // com a sessão encerrada, a última edição não teria mais como ser salva
+    if (!(await beforeSignOut())) {
+      setPending(false);
+      return;
+    }
     const others = everywhere ? await authClient.revokeOtherSessions().catch(() => ({ error: true })) : { error: null };
     const { error } = others.error ? others : await authClient.signOut().catch(() => ({ error: true }));
     if (error) {
@@ -62,6 +77,7 @@ export const AccountCard = ({ account }: { account: Account }) => {
       setError("Não foi possível sair. Verifique sua conexão e tente de novo.");
       return;
     }
+    onSignedOut();
     leave();
   };
 
@@ -106,6 +122,7 @@ export const AccountCard = ({ account }: { account: Account }) => {
       passwordRef.current?.select();
       return;
     }
+    onSignedOut();
     leave();
   };
 

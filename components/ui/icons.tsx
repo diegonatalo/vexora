@@ -6,6 +6,7 @@ export type IconName =
   | "circle"
   | "dot-circle"
   | "alert"
+  | "clock"
   | "chevron-down"
   | "chevron-up"
   | "plus"
@@ -13,6 +14,8 @@ export type IconName =
   | "download"
   | "arrow-left"
   | "arrow-right"
+  | "arrow-up"
+  | "arrow-down"
   | "grip"
   | "sun"
   | "moon"
@@ -52,6 +55,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M12 10v4M12 17h.01" />
     </>
   ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   "chevron-down": <path d="M6 9l6 6 6-6" />,
   "chevron-up": <path d="M6 15l6-6 6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -69,6 +78,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
   "arrow-left": <path d="M20 12H4M10 6l-6 6 6 6" />,
   "arrow-right": <path d="M4 12h16M14 6l6 6-6 6" />,
+  "arrow-up": <path d="M12 20V4M6 10l6-6 6 6" />,
+  "arrow-down": <path d="M12 4v16M6 14l6 6 6-6" />,
   grip: (
     <>
       <circle cx="9" cy="6" r="1" />
