@@ -187,6 +187,47 @@ describe("SkillsSection", () => {
   });
 });
 
+describe("Subir e Descer", () => {
+  const jobTitles = () => values().experiences.map((e: { jobTitle: string }) => e.jobTitle);
+  const three = ["Dev", "Estagiária", "Gerente"].map((jobTitle) => ({ ...createEmptyExperience(), jobTitle }));
+
+  it("dois toques em Subir levam o último item ao topo, com o foco no botão e a posição anunciada", async () => {
+    render(
+      <TestForm initial={{ experiences: three }}>
+        <ExperienceSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Subir experiência 3" }));
+    expect(jobTitles()).toEqual(["Dev", "Gerente", "Estagiária"]);
+    expect(screen.getByRole("button", { name: "Subir experiência 2" })).toHaveFocus();
+    expect(screen.getByText("Experiência 3 foi para a posição 2 de 3.")).toHaveAttribute("role", "status");
+
+    await userEvent.click(screen.getByRole("button", { name: "Subir experiência 2" }));
+    expect(jobTitles()).toEqual(["Gerente", "Dev", "Estagiária"]);
+    const top = screen.getByRole("button", { name: "Subir experiência 1" });
+    expect(top).toHaveFocus();
+
+    // no topo o botão não faz nada, mas continua com o foco
+    expect(top).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(top);
+    expect(jobTitles()).toEqual(["Gerente", "Dev", "Estagiária"]);
+    expect(top).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Descer experiência 3" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("vale para as outras listas; com um item só, não há botões", async () => {
+    render(
+      <TestForm initial={{ skills: [{ title: "Um", items: [] }, { title: "Dois", items: [] }] }}>
+        <SkillsSection />
+      </TestForm>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Descer grupo de habilidades 1" }));
+    expect(values().skills.map((g: { title: string }) => g.title)).toEqual(["Dois", "Um"]);
+    await userEvent.click(screen.getByRole("button", { name: "Remover grupo de habilidades 1" }));
+    expect(screen.queryByRole("button", { name: /^(Subir|Descer)/ })).toBeNull();
+  });
+});
+
 describe("ExperienceSection", () => {
   it("a primeira experiência começa aberta e as outras recolhidas, com cargo e empresa", () => {
     const a = { ...createEmptyExperience(), jobTitle: "Dev", company: "ACME" };

@@ -18,13 +18,18 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icons";
+import { BUTTON } from "@/components/ui/styles";
 
 const INSTRUCTIONS: ScreenReaderInstructions = {
   draggable:
     "Para reordenar, aperte espaço, use as setas para cima e para baixo e aperte espaço de novo para soltar. Esc cancela.",
 };
+
+type Moves = { label: string; count: number; moveBy: (id: string, by: -1 | 1) => void };
+const MovesContext = createContext<Moves | null>(null);
 
 /** `ids` na ordem atual; `onMover(de, para)` recebe os índices. */
 export const SortableList = ({
@@ -58,6 +63,20 @@ export const SortableList = ({
     onDragCancel: () => "Reordenação cancelada.",
   };
 
+  /** A última posição trocada pelos botões, para o leitor de tela (arrastar tem os próprios avisos). */
+  const [moved, setMoved] = useState("");
+
+  const moveBy = (id: string, by: -1 | 1) => {
+    const from = ids.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    // já na tela quando o foco voltar ao botão, que muda de lugar junto com o item
+    flushSync(() => {
+      onMove(from, to);
+      setMoved(`${label.charAt(0).toUpperCase()}${label.slice(1)} ${from + 1} foi para a posição ${to + 1} de ${ids.length}.`);
+    });
+  };
+
   function onDrop({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
     const from = ids.indexOf(String(active.id));
@@ -77,14 +96,52 @@ export const SortableList = ({
       }}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        {children}
+        <MovesContext value={{ label, count: ids.length, moveBy }}>{children}</MovesContext>
       </SortableContext>
+      <p role="status" className="sr-only">
+        {moved}
+      </p>
     </DndContext>
   );
 };
 
 /** Alça de arrastar (também por teclado). */
 export type Handle = ReactNode;
+
+/** Subir e Descer: reordenar com um clique ou toque, sem arrastar (WCAG 2.5.7). */
+const MoveButtons = ({ id, index }: { id: string; index: number }) => {
+  const moves = useContext(MovesContext);
+  const upRef = useRef<HTMLButtonElement>(null);
+  const downRef = useRef<HTMLButtonElement>(null);
+  if (!moves) return null;
+  const button = (by: -1 | 1) => {
+    const ref = by < 0 ? upRef : downRef;
+    const name = by < 0 ? "Subir" : "Descer";
+    return (
+      <button
+        ref={ref}
+        type="button"
+        aria-label={`${name} ${moves.label} ${index + 1}`}
+        title={name}
+        // no fim da lista continua com o foco: aria-disabled, não disabled
+        aria-disabled={by < 0 ? index === 0 : index === moves.count - 1}
+        className={`${BUTTON.icon} aria-disabled:cursor-not-allowed aria-disabled:opacity-40`}
+        onClick={() => {
+          moves.moveBy(id, by);
+          ref.current?.focus();
+        }}
+      >
+        <Icon name={by < 0 ? "arrow-up" : "arrow-down"} size={18} />
+      </button>
+    );
+  };
+  return (
+    <span className="flex gap-2">
+      {button(-1)}
+      {button(1)}
+    </span>
+  );
+};
 
 export const SortableItem = ({
   id,
@@ -96,7 +153,8 @@ export const SortableItem = ({
   handleLabel: string;
   /** Com um único item não há o que reordenar. */
   disabled?: boolean;
-  children: (handle: Handle) => ReactNode;
+  /** `moves`: os botões Subir e Descer. */
+  children: (handle: Handle, moves: ReactNode) => ReactNode;
 }) => {
   const {
     attributes,
@@ -106,6 +164,7 @@ export const SortableItem = ({
     transform,
     transition,
     isDragging,
+    index,
   } = useSortable({ id, disabled });
 
   const handle = disabled ? null : (
@@ -127,7 +186,7 @@ export const SortableItem = ({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={isDragging ? "relative z-10 opacity-80 shadow-lg" : undefined}
     >
-      {children(handle)}
+      {children(handle, disabled ? null : <MoveButtons id={id} index={index} />)}
     </div>
   );
 };

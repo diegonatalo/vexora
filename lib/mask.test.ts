@@ -33,6 +33,11 @@ describe("mascaraMesAno", () => {
     ["03/20222", "03/2022"],
     ["ab03c2022", "03/2022"],
     ["03/", "03"],
+    // mês sem o zero, digitado ou colado
+    ["3/", "03"],
+    ["3/2022", "03/2022"],
+    ["3-2022", "03/2022"],
+    ["12/2022", "12/2022"],
   ])("%j -> %j", (input, expected) => {
     expect(maskMonthYear(input)).toBe(expected);
   });

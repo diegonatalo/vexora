@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/data/actions", () => ({ saveProfile: vi.fn(), checkProfileVersion: vi.fn() }));
 
-import { useProfileSave } from "@/hooks/use-profile-save";
+import { RETRY_DELAY_MS, useProfileSave } from "@/hooks/use-profile-save";
 import type { SaveResult, VersionCheck } from "@/lib/profile-input";
 import { createEmptyProfile, type Profile } from "@/lib/schema";
 
@@ -13,7 +13,7 @@ let save: ReturnType<typeof vi.fn<(owner: string, p: Profile, version: number) =
 
 beforeEach(() => {
   vi.useFakeTimers();
-  save = vi.fn(async (_owner, _p, version) => ({ status: "saved" as const, version: version + 1 }));
+  save = vi.fn(async (_owner, _p, version) => ({ status: "saved" as const, version: version + 1, discarded: [] }));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -53,7 +53,7 @@ describe("useProfileSave", () => {
     await wait(600);
     expect(save).toHaveBeenCalledTimes(1);
 
-    await act(async () => finish({ status: "saved", version: 4 }));
+    await act(async () => finish({ status: "saved", version: 4, discarded: [] }));
     await wait(600);
     expect(save).toHaveBeenCalledTimes(2);
     expect(save).toHaveBeenLastCalledWith("ana", profile("B"), 4);
@@ -183,6 +183,169 @@ describe("useProfileSave", () => {
     expect(close()).toBe(true);
     await wait(600);
     expect(close()).toBe(false);
+  });
+});
+
+describe("useProfileSave: nova tentativa depois de uma falha", () => {
+  const goOnline = () => act(async () => void window.dispatchEvent(new Event("online")));
+  const failOnce = async () => {
+    save.mockRejectedValueOnce(new Error("offline"));
+    const hook = setup();
+    act(() => hook.result.current.update(profile("A")));
+    await wait(600);
+    expect(hook.result.current.state).toBe("error");
+    return hook;
+  };
+
+  it("a rede voltou: salva sem nova edição, com a mesma versão, uma vez só", async () => {
+    const { result } = await failOnce();
+    await goOnline();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("A"), 3);
+    expect(result.current.state).toBe("saved");
+
+    await goOnline();
+    await wait(RETRY_DELAY_MS * 2);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("o botão Tentar de novo salva já", async () => {
+    const { result } = await failOnce();
+    await act(async () => result.current.retry());
+    expect(save).toHaveBeenLastCalledWith("ana", profile("A"), 3);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("servidor fora do ar com a rede ligada: tenta de novo sozinho, e o erro fica na tela até dar certo", async () => {
+    const { result } = await failOnce();
+    save.mockRejectedValueOnce(new Error("503"));
+    await wait(RETRY_DELAY_MS);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(result.current.state).toBe("error");
+    await wait(RETRY_DELAY_MS);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("o limite da conta também é tentado de novo sozinho; o dado recusado, não", async () => {
+    save.mockResolvedValueOnce({ status: "busy" });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.state).toBe("busy");
+    await wait(RETRY_DELAY_MS);
+    expect(result.current.state).toBe("saved");
+
+    save.mockResolvedValueOnce({ status: "invalid" });
+    act(() => result.current.update(profile("B")));
+    await wait(600);
+    await goOnline();
+    await wait(RETRY_DELAY_MS * 2);
+    expect(result.current.state).toBe("invalid");
+    expect(save).toHaveBeenCalledTimes(3);
+  });
+
+  it("outro aparelho salvou enquanto a rede estava fora: a nova tentativa avisa em vez de sobrescrever", async () => {
+    const { result } = await failOnce();
+    save.mockResolvedValueOnce({ status: "conflict", version: 5, profile: profile("Do celular") });
+    await goOnline();
+    expect(save).toHaveBeenLastCalledWith("ana", profile("A"), 3);
+    expect(result.current.state).toBe("conflict");
+    expect(result.current.conflict).toEqual({ version: 5, profile: profile("Do celular") });
+    // parado: nada mais é enviado até a pessoa escolher
+    await goOnline();
+    await wait(RETRY_DELAY_MS * 2);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("várias falhas seguidas: reconhece a que chegou a ser gravada, mesmo não sendo a última", async () => {
+    const { result } = await failOnce();
+    save.mockRejectedValueOnce(new Error("offline"));
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    // "A" tinha sido gravado, só a resposta se perdeu
+    save.mockResolvedValueOnce({ status: "conflict", version: 4, profile: profile("A") });
+    await goOnline();
+    expect(save).toHaveBeenLastCalledWith("ana", profile("AB"), 4);
+    expect(result.current.state).toBe("saved");
+    expect(result.current.conflict).toBeNull();
+  });
+
+  it("esconder a página salva na hora o que esperava a pausa", async () => {
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe("saved");
+    visibility.mockRestore();
+    await wait(600);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("depois de sair da tela, não fica tentando em segundo plano", async () => {
+    const { unmount } = await failOnce();
+    save.mockRejectedValue(new Error("offline"));
+    unmount();
+    await act(async () => {});
+    const calls = save.mock.calls.length;
+    await wait(RETRY_DELAY_MS * 3);
+    expect(save).toHaveBeenCalledTimes(calls);
+  });
+});
+
+describe("useProfileSave: campos que o servidor não guardou", () => {
+  it("diz quais ficaram de fora do último salvamento, até serem corrigidos", async () => {
+    save.mockResolvedValueOnce({ status: "saved", version: 4, discarded: ["E-mail"] });
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    expect(result.current.discarded).toEqual(["E-mail"]);
+    act(() => result.current.update(profile("AB")));
+    await wait(600);
+    expect(result.current.discarded).toEqual([]);
+  });
+});
+
+describe("useProfileSave: antes de sair da conta", () => {
+  it("salva o que esperava a pausa e deixa sair sem perguntar", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    let ok = false;
+    await act(async () => void (ok = await result.current.saveBeforeLeaving()));
+    expect(ok).toBe(true);
+    expect(save).toHaveBeenCalledWith("ana", profile("A"), 3);
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it("espera o salvamento em andamento", async () => {
+    let finish: (r: SaveResult) => void = () => {};
+    save.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    await wait(600);
+    const done = vi.fn();
+    act(() => void result.current.saveBeforeLeaving().then(done));
+    await act(async () => {});
+    expect(done).not.toHaveBeenCalled();
+    await act(async () => finish({ status: "saved", version: 4, discarded: [] }));
+    expect(done).toHaveBeenCalledWith(true);
+  });
+
+  it("se não der para salvar, pergunta; quem fica continua com o que digitou", async () => {
+    save.mockRejectedValueOnce(new Error("offline"));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { result } = setup();
+    act(() => result.current.update(profile("A")));
+    let ok = true;
+    await act(async () => void (ok = await result.current.saveBeforeLeaving()));
+    expect(ok).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    await wait(RETRY_DELAY_MS);
+    expect(save).toHaveBeenLastCalledWith("ana", profile("A"), 3);
+    expect(result.current.state).toBe("saved");
+    confirm.mockRestore();
   });
 });
 

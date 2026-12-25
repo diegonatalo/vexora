@@ -4,11 +4,16 @@
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta, a confirmação do e-mail e a troca de senha (pela API do Better Auth, com o adaptador em memória), os e-mails da conta, o salvamento em segundo plano (com a aba antiga avisada ao voltar a ela), a leitura e a gravação do currículo num Postgres de verdade (versão, conflito, primeira visita e isolamento entre contas; com `TEST_DATABASE_URL`, sempre no CI), as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
+Usa [Vitest](https://vitest.dev) com Testing Library. Os testes cobrem o schema dos currículos e a validação do que chega ao servidor, as regras da conta, a confirmação do e-mail e a troca de senha (pela API do Better Auth, com o adaptador em memória), os e-mails da conta, o salvamento em segundo plano (com a nova tentativa depois de uma falha e a aba antiga avisada ao voltar a ela), a leitura e a gravação do currículo num Postgres de verdade (versão, conflito, primeira visita e isolamento entre contas; com `TEST_DATABASE_URL`, sempre no CI), as regras de seções e visibilidade, as máscaras, a medição e o modelo do PDF, as verificações de ATS e os fluxos do editor e do PDF.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
-Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium e percorrem os fluxos inteiros com uma conta nova por teste: cadastro confirmado pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, sair de todos os aparelhos, senha errada, e-mail repetido, excluir a conta, baixar os dados da conta, uma conta não ver o currículo da outra, duas abas editando ao mesmo tempo, salvar o perfil e recarregar, gerar e baixar o PDF de verdade, abrir o editor sem erros, ir da landing ao editor, o redirecionamento de `/editor`, as páginas de privacidade e termos, e o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
+Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium, com uma conta nova por teste, e percorrem:
+
+- **Conta:** cadastro confirmado pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, sair de todos os aparelhos, senha errada, e-mail repetido, excluir a conta e baixar os dados. Uma conta não vê o currículo da outra.
+- **Editor:** salvar e recarregar, reordenar sem arrastar, duas abas editando ao mesmo tempo, ficar sem conexão e voltar, gerar e baixar o PDF de verdade.
+- **Navegação:** da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
+- **Acessibilidade:** o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
 
 As imagens do projeto saem de um teste à parte, com o app de verdade e um perfil fictício: os prints da landing (`public/landing/`) e do README (`docs/screenshots/`), as imagens de compartilhamento e os ícones (`app/`). Rode `SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts --workers=1` e depois converta os PNG da landing para WebP e `test-results/favicon-256.png` para `app/favicon.ico`.
 

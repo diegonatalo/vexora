@@ -5,9 +5,11 @@ export function limitText(text: string, limit: number): string {
   return text.length <= limit ? text : text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
 }
 
-/** Formata a digitação como MM/AAAA: "032022" -> "03/2022". */
+/** Formata a digitação como MM/AAAA: "032022" -> "03/2022", e "3/2022" -> "03/2022". */
 export function maskMonthYear(input: string): string {
-  const digits = input.replace(/\D/g, "").slice(0, 6);
+  // Um dígito só antes do separador é o mês sem o zero.
+  const padded = input.replace(/^\s*([1-9])\s*[/.-]/, "0$1");
+  const digits = padded.replace(/\D/g, "").slice(0, 6);
   return digits.length <= 2
     ? digits
     : `${digits.slice(0, 2)}/${digits.slice(2)}`;

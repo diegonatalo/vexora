@@ -1,4 +1,4 @@
-Requer [Node.js](https://nodejs.org) 22 ou superior.
+Requer [Node.js](https://nodejs.org) 24 ou mais novo.
 
 ```bash
 git clone https://github.com/diegonatalo/vexora.git

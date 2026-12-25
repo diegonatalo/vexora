@@ -17,8 +17,13 @@ function goTo(root: unknown, path: PropertyKey[]): Parent | undefined {
  * Recupera um rascunho salvo que ficou inválido (e-mail pela metade, data
  * fora do padrão): corta textos longos e esvazia os campos inválidos, mantendo
  * o resto. Devolve null se o dado não tem conserto (estrutura errada).
+ * `onLoss` recebe o caminho de cada texto preenchido que foi esvaziado ou cortado.
  */
-export function sanitize<T>(schema: ZodType<T>, raw: unknown): T | null {
+export function sanitize<T>(
+  schema: ZodType<T>,
+  raw: unknown,
+  onLoss?: (path: PropertyKey[]) => void,
+): T | null {
   if (typeof raw !== "object" || raw === null) return null;
   const copy: unknown = structuredClone(raw);
 
@@ -35,11 +40,13 @@ export function sanitize<T>(schema: ZodType<T>, raw: unknown): T | null {
       const value = record[key];
 
       if (typeof value === "string") {
+        if (value.trim() !== "") onLoss?.(issue.path);
         record[key] =
           issue.code === "too_big" && "maximum" in issue
             ? value.slice(0, Number(issue.maximum))
             : "";
       } else if (Array.isArray(value) && issue.code === "too_big") {
+        onLoss?.(issue.path);
         value.length = Number((issue as { maximum: number }).maximum);
       } else {
         return null;

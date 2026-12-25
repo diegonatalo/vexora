@@ -102,7 +102,7 @@ describe("navegação", () => {
 
   it("marca a seção ativa com aria-current", async () => {
     const { user } = build((d) => {
-      d.profile.experiences = [createEmptyExperience()];
+      d.profile.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev" }];
     });
     await jumpTo(user, "Experiência");
     const item = screen.getByRole("button", { name: /^Experiência/ });
@@ -373,7 +373,7 @@ describe("verificação ATS e espaço da página", () => {
     expect(await screen.findByText("9 de 9 ok")).toBeInTheDocument();
     expect(screen.getByText("78% usado")).toBeInTheDocument();
     expect(
-      screen.getByText("Restam cerca de 5 linhas antes de estourar a página."),
+      screen.getByText(/^Restam cerca de 5 linhas neste espaçamento\./),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Espaço da página usado" }),
@@ -427,6 +427,24 @@ describe("verificação ATS e espaço da página", () => {
     );
     expect(screen.getByText("130% usado")).toBeInTheDocument();
   });
+
+  it("com um item oculto, sugestões e checagens citam o número do cartão", async () => {
+    prepareMock.mockImplementation(async (p: Profile) =>
+      fakePrepared(p, { fitted: false }),
+    );
+    build((d) => {
+      d.profile.fullName = "Ana";
+      d.profile.experiences = [
+        { ...createEmptyExperience(), visible: false, bullets: ["a".repeat(110), "", ""] },
+        { ...createEmptyExperience(), jobTitle: "Dev", bullets: ["b".repeat(50), "", ""] },
+        { ...createEmptyExperience(), jobTitle: "Łódź", bullets: ["c".repeat(100), "", ""] },
+      ];
+    });
+    const alertMessage = await screen.findByRole("alert");
+    expect(alertMessage).toHaveTextContent("Encurte o tópico 1 da Experiência 3 (100 caracteres).");
+    expect(alertMessage).not.toHaveTextContent("Experiência 1 ");
+    expect(screen.getByText(/saem trocados no PDF: Experiência 3 \(Ł ź\)/)).toBeInTheDocument();
+  });
 });
 
 describe("aba desatualizada", () => {
@@ -476,5 +494,80 @@ describe("conflito", () => {
     expect(onAcceptSaved).toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Da outra aba");
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("conflito: foco", () => {
+  const saved = { ...createEmptyProfile(), fullName: "Da outra aba" };
+  const shell = (state: "saved" | "saving" | "conflict", extra: Partial<Parameters<typeof EditorShell>[0]> = {}) => (
+    <EditorShell
+      initialData={{ profile: createEmptyProfile() }}
+      state={state}
+      conflict={state === "conflict" ? { profile: saved, version: 7 } : null}
+      onChange={() => {}}
+      {...extra}
+    />
+  );
+
+  it("o aviso recebe o foco, o Tab leva às opções e a escolha devolve o foco ao campo", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell("saving"));
+    const field = screen.getByRole("textbox", { name: "Nome completo" });
+    await user.type(field, "Ana");
+    rerender(shell("conflict"));
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("salvo em outra aba");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Usar o que foi salvo" })).toHaveFocus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    rerender(shell("saving"));
+    expect(field).toHaveFocus();
+  });
+
+  it("sem campo para voltar, o foco vai ao título da seção", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell("conflict"));
+    await user.click(screen.getByRole("button", { name: "Usar o que foi salvo" }));
+    rerender(shell("saved"));
+    expect(screen.getByRole("heading", { level: 1, name: "Dados pessoais" })).toHaveFocus();
+  });
+});
+
+describe("estado do salvamento", () => {
+  const show = (props: Partial<Parameters<typeof EditorShell>[0]>) =>
+    render(
+      <EditorShell initialData={{ profile: createEmptyProfile() }} state="saved" onChange={() => {}} {...props} />,
+    );
+
+  it.each(["error", "busy", "unauthorized"] as const)("%s: tem o botão Tentar de novo", async (state) => {
+    const onRetry = vi.fn();
+    show({ state, onRetry });
+    await userEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Tentar de novo" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("cita os campos que não foram guardados, em vez de dizer que salvou tudo", () => {
+    show({ discarded: ["E-mail", "Experiência 1 (Fim)"] });
+    expect(
+      screen.getByText("Salvo, menos: E-mail, Experiência 1 (Fim). Corrija os campos para guardá-los."),
+    ).toHaveAttribute("role", "status");
+    expect(screen.queryByText("Salvo na sua conta")).toBeNull();
+  });
+
+  it("cada estado tem um desenho próprio, não só outra cor", () => {
+    const icon = (props: Partial<Parameters<typeof EditorShell>[0]>, text: string) => {
+      const { unmount } = show(props);
+      const drawing = screen.getByText(text).parentElement!.querySelector("svg")!.innerHTML;
+      unmount();
+      return drawing;
+    };
+    const drawings = [
+      icon({ state: "saved" }, "Salvo na sua conta"),
+      icon({ state: "saving" }, "Salvando…"),
+      icon({ state: "error" }, "Não foi possível salvar"),
+    ];
+    expect(new Set(drawings).size).toBe(3);
+    expect(icon({ state: "saved", discarded: ["E-mail"] }, "Salvo em parte")).toBe(drawings[2]);
   });
 });

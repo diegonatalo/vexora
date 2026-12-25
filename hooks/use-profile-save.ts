@@ -7,12 +7,12 @@ import { sameProfile, type SaveResult, type VersionCheck } from "@/lib/profile-i
 import type { Profile } from "@/lib/schema";
 
 /**
- * - `error`: falha inesperada (rede): a próxima edição tenta de novo.
+ * - `error`: falha inesperada (rede): tenta de novo sozinho (`RETRY_DELAY_MS`, volta da rede ou da aba).
  * - `conflict`: outra aba ou aparelho salvou antes; a tela trava até a pessoa escolher.
  * - `unauthorized`: a sessão acabou; é preciso entrar de novo.
  * - `account_changed`: outra conta entrou neste navegador; é preciso recarregar.
  * - `invalid`: o currículo não passou na validação do servidor (ex.: grande demais).
- * - `busy`: salvamentos demais em pouco tempo (limite da conta); a próxima edição tenta de novo.
+ * - `busy`: salvamentos demais em pouco tempo (limite da conta); tenta de novo sozinho.
  */
 export type SaveState =
   | "saving"
@@ -25,6 +25,9 @@ export type SaveState =
   | "busy";
 
 const SAVE_DELAY_MS = 600;
+
+/** Espera entre as novas tentativas de um salvamento que falhou, se nada as adiantar. */
+export const RETRY_DELAY_MS = 30_000;
 
 type Save = (owner: string, profile: Profile, version: number) => Promise<SaveResult>;
 type Check = (owner: string, version: number) => Promise<VersionCheck>;
@@ -48,6 +51,12 @@ export const LEAVE_WARNING =
  * do editor por um link interno (que não dispara o `beforeunload`), o pendente é salvo
  * na hora; se o salvamento está parado ou falhou, pergunta antes de sair.
  *
+ * O que falhou por rede ou por limite fica pendente e é tentado de novo sozinho: de tempos
+ * em tempos, quando a conexão volta, ao voltar à aba e por botão (`retry`). Toda tentativa
+ * leva a versão da tela, então nunca apaga o que outro aparelho salvou nesse meio tempo.
+ * Ao esconder a página, o que esperava a pausa é salvo na hora: no celular, a aba pode ser
+ * descartada sem aviso.
+ *
  * Ao voltar ao primeiro plano (foco ou aba visível) sem nada pendente, confere a versão
  * no servidor; se outra aba ou aparelho salvou depois, avisa (`outdated`) antes de a
  * pessoa editar, e `loadSaved` traz o que está salvo.
@@ -61,80 +70,101 @@ export function useProfileSave(
   const [state, setState] = useState<SaveState>("saved");
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [outdated, setOutdated] = useState<Conflict | null>(null);
+  const [discarded, setDiscarded] = useState<string[]>([]);
   const version = useRef(initialVersion);
   const pending = useRef<Profile | null>(null);
-  /** O último perfil cuja resposta se perdeu (a gravação pode ter acontecido). */
-  const unconfirmed = useRef<Profile | null>(null);
-  const inFlight = useRef(false);
+  /** Os perfis enviados sem resposta desde o último salvamento: um deles pode ter sido gravado. */
+  const unconfirmed = useRef<Profile[]>([]);
+  /** O salvamento em andamento, para quem precisa esperar por ele. */
+  const inFlight = useRef<Promise<void> | null>(null);
+  const mounted = useRef(false);
   const stopped = useRef(false);
   /** Parado só até entrar de novo: o que se digita fica guardado para o `retry`. */
   const holding = useRef(false);
   /** O último salvamento falhou (rede ou validação): o pendente pode não chegar ao servidor. */
   const failed = useRef(false);
+  /** O próximo envio marcado (a pausa da digitação ou uma nova tentativa). */
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /** Salva o pendente; o que chegar durante um salvamento vai logo depois, com a versão nova. */
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (inFlight.current) return;
-    inFlight.current = true;
+  /**
+   * Envia o pendente, um salvamento por vez, até não sobrar nada, parar ou falhar.
+   * Devolve se o que falhou deve ser tentado de novo mais tarde.
+   */
+  const drain = useCallback(async (): Promise<boolean> => {
     const stop = (next: SaveState, profile: Profile) => {
       stopped.current = true;
       // o que não foi salvo continua pendente: o aviso ao fechar a aba segue valendo
       pending.current = pending.current ?? profile;
       setState(next);
     };
-    try {
-      while (!stopped.current && pending.current) {
-        const profile = pending.current;
-        pending.current = null;
-        let result: SaveResult;
-        try {
-          result = await save(owner, profile, version.current);
-        } catch {
-          // guarda para tentar de novo na próxima edição
-          unconfirmed.current = profile;
-          pending.current = pending.current ?? profile;
-          failed.current = true;
-          setState("error");
-          return;
-        }
-        if (result.status === "conflict") {
-          // A resposta anterior se perdeu, mas a gravação aconteceu: o "outro" salvamento
-          // foi desta própria aba. Segue com a versão do servidor, sem alarme.
-          if (unconfirmed.current && sameProfile(result.profile, unconfirmed.current)) {
-            unconfirmed.current = null;
-            version.current = result.version;
-            pending.current = pending.current ?? profile;
-            continue;
-          }
-          setOutdated(null);
-          setConflict({ profile: result.profile, version: result.version });
-          stop("conflict", profile);
-          return;
-        }
-        if (result.status === "unauthorized" || result.status === "account_changed") {
-          holding.current = result.status === "unauthorized";
-          stop(result.status, profile);
-          return;
-        }
-        if (result.status === "invalid" || result.status === "busy") {
-          // não para: a próxima edição (ex.: apagar o texto colado) tenta de novo
-          pending.current = pending.current ?? profile;
-          failed.current = true;
-          setState(result.status);
-          return;
-        }
-        unconfirmed.current = null;
-        failed.current = false;
-        version.current = result.version;
+    const fail = (next: "error" | "busy" | "invalid", profile: Profile) => {
+      pending.current = pending.current ?? profile;
+      failed.current = true;
+      setState(next);
+      // o dado recusado daria na mesma: só a próxima edição tenta de novo
+      return next !== "invalid";
+    };
+    while (!stopped.current && pending.current) {
+      const profile = pending.current;
+      pending.current = null;
+      let result: SaveResult;
+      try {
+        result = await save(owner, profile, version.current);
+      } catch {
+        if (!unconfirmed.current.includes(profile)) unconfirmed.current.push(profile);
+        return fail("error", profile);
       }
-      if (!stopped.current) setState("saved");
-    } finally {
-      inFlight.current = false;
+      if (result.status === "conflict") {
+        const stored = result.profile;
+        // A resposta anterior se perdeu, mas a gravação aconteceu: o "outro" salvamento
+        // foi desta própria aba. Segue com a versão do servidor, sem alarme.
+        if (unconfirmed.current.some((sent) => sameProfile(stored, sent))) {
+          unconfirmed.current = [];
+          version.current = result.version;
+          pending.current = pending.current ?? profile;
+          continue;
+        }
+        setOutdated(null);
+        setConflict({ profile: stored, version: result.version });
+        stop("conflict", profile);
+        return false;
+      }
+      if (result.status === "unauthorized" || result.status === "account_changed") {
+        holding.current = result.status === "unauthorized";
+        stop(result.status, profile);
+        return false;
+      }
+      if (result.status === "invalid" || result.status === "busy") {
+        return fail(result.status, profile);
+      }
+      unconfirmed.current = [];
+      failed.current = false;
+      version.current = result.version;
+      setDiscarded(result.discarded);
     }
+    if (!stopped.current) setState("saved");
+    return false;
   }, [owner, save]);
+
+  /** Salva o pendente já. Com um salvamento em andamento, devolve ele, que leva o pendente junto. */
+  const flush = useCallback((): Promise<void> => {
+    const run = async () => {
+      let tryAgain = false;
+      try {
+        tryAgain = await drain();
+      } finally {
+        inFlight.current = null;
+      }
+      // quem digitou enquanto isso já marcou o próximo envio
+      if (tryAgain && mounted.current && !timer.current) timer.current = setTimeout(start, RETRY_DELAY_MS);
+    };
+    const start = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      return (inFlight.current ??= run());
+    };
+    return start();
+  }, [drain]);
 
   const update = useCallback(
     (profile: Profile) => {
@@ -159,9 +189,10 @@ export function useProfileSave(
     if (!conflict) return null;
     version.current = conflict.version;
     pending.current = null;
-    unconfirmed.current = null;
+    unconfirmed.current = [];
     stopped.current = false;
     setConflict(null);
+    setDiscarded([]);
     setState("saved");
     return conflict.profile;
   }, [conflict]);
@@ -170,14 +201,14 @@ export function useProfileSave(
   const keepMine = useCallback(() => {
     if (!conflict) return;
     version.current = conflict.version;
-    unconfirmed.current = null;
+    unconfirmed.current = [];
     stopped.current = false;
     setConflict(null);
     setState("saving");
     void flush();
   }, [conflict, flush]);
 
-  /** Volta a salvar o que ficou pendente (depois de entrar de novo em outra aba). */
+  /** Tenta salvar já o que ficou pendente (a conexão voltou, ou a pessoa entrou de novo em outra aba). */
   const retry = useCallback(() => {
     stopped.current = false;
     holding.current = false;
@@ -195,8 +226,9 @@ export function useProfileSave(
     timer.current = null;
     version.current = outdated.version;
     pending.current = null;
-    unconfirmed.current = null;
+    unconfirmed.current = [];
     setOutdated(null);
+    setDiscarded([]);
     setState("saved");
     return outdated.profile;
   }, [outdated]);
@@ -207,7 +239,27 @@ export function useProfileSave(
     window.location.reload();
   }, []);
 
+  /**
+   * Antes de sair da conta: salva o pendente. Se não der, pergunta; devolve se pode sair.
+   * O pendente continua guardado (sair também pode falhar), até `discardPending`.
+   */
+  const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
+    if (!stopped.current && (pending.current || inFlight.current)) await flush();
+    return !pending.current || window.confirm(LEAVE_WARNING);
+  }, [flush]);
+
+  /** A sessão acabou de propósito (saiu ou excluiu a conta): nada mais a salvar nem a perguntar. */
+  const discardPending = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    stopped.current = true;
+  }, []);
+
   useEffect(() => {
+    mounted.current = true;
+    // a tela voltou a aparecer com algo que não foi salvo ao sair dela
+    if (pending.current && !stopped.current && !timer.current) timer.current = setTimeout(flush, SAVE_DELAY_MS);
     const warn = (event: BeforeUnloadEvent) => {
       if (!pending.current && !inFlight.current) return;
       event.preventDefault();
@@ -234,6 +286,7 @@ export function useProfileSave(
     // na captura, antes do `onClick` do `next/link`, que respeita o `preventDefault`
     document.addEventListener("click", guardLinks, true);
     return () => {
+      mounted.current = false;
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", guardLinks, true);
       // Saiu do editor (ou a tela ficou escondida) com edição esperando a pausa:
@@ -243,6 +296,22 @@ export function useProfileSave(
         timer.current = null;
       }
       if (pending.current && !stopped.current) void flush();
+    };
+  }, [flush]);
+
+  // Com um envio marcado, adianta: a conexão voltou, a página foi escondida (no celular ela
+  // pode ser descartada antes da pausa) ou a pessoa voltou a ela.
+  useEffect(() => {
+    const saveNow = () => {
+      if (timer.current) void flush();
+    };
+    window.addEventListener("online", saveNow);
+    window.addEventListener("focus", saveNow);
+    document.addEventListener("visibilitychange", saveNow);
+    return () => {
+      window.removeEventListener("online", saveNow);
+      window.removeEventListener("focus", saveNow);
+      document.removeEventListener("visibilitychange", saveNow);
     };
   }, [flush]);
 
@@ -285,5 +354,19 @@ export function useProfileSave(
     };
   }, [owner, check]);
 
-  return { state, update, reload, retry, conflict, acceptSaved, keepMine, outdated, loadSaved };
+  return {
+    state,
+    /** Campos inválidos que ficaram de fora do último salvamento. */
+    discarded,
+    update,
+    reload,
+    retry,
+    conflict,
+    acceptSaved,
+    keepMine,
+    outdated,
+    loadSaved,
+    saveBeforeLeaving,
+    discardPending,
+  };
 }

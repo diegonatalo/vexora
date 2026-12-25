@@ -62,6 +62,20 @@ describe("sanitize", () => {
     expect(sanitize(schema, undefined)).toBeNull();
   });
 
+  it("avisa o caminho de cada texto preenchido que se perdeu", () => {
+    const lost: PropertyKey[][] = [];
+    sanitize(schema, { ...valid, name: "Anabela", email: "ana@", jobs: [{ title: "Dev" }, { title: "Designer" }] }, (path) =>
+      lost.push(path),
+    );
+    expect(lost).toEqual([["name"], ["email"], ["jobs", 1, "title"]]);
+  });
+
+  it("um campo só com espaços não conta como perda", () => {
+    const lost: PropertyKey[][] = [];
+    expect(sanitize(schema, { ...valid, email: "  " }, (path) => lost.push(path))?.email).toBe("");
+    expect(lost).toEqual([]);
+  });
+
   it("não altera o objeto original", () => {
     const raw = { ...valid, name: "Anabela" };
     sanitize(schema, raw);

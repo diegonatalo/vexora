@@ -15,7 +15,7 @@ describe("statusDasSecoes", () => {
     p.cityState = "São Paulo, SP";
     p.phone = "(11) 90000-0000";
     p.email = "ana@exemplo.com";
-    p.experiences = [createEmptyExperience(), createEmptyExperience()];
+    p.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev" }, createEmptyExperience()];
     const s = sectionStatuses(p);
     expect(s.personal.completed).toBe(true);
     expect(s.experience).toEqual({ completed: true });
@@ -43,7 +43,25 @@ describe("statusDasSecoes", () => {
 
   it("seção só com itens ocultos não conta como concluída", () => {
     const p = createEmptyProfile();
-    p.experiences = [{ ...createEmptyExperience(), visible: false }];
+    p.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev", visible: false }];
     expect(sectionStatuses(p).experience.completed).toBe(false);
+  });
+
+  it("item recém-adicionado, ainda em branco, não conclui a seção", () => {
+    const p = createEmptyProfile();
+    p.experiences = [createEmptyExperience()];
+    p.educations = [{ id: "f", course: "", institution: "", start: "", end: "", current: false }];
+    p.certifications = [{ id: "c", name: " ", institution: "", year: "" }];
+    p.skills = [{ title: "Técnicas", items: [] }];
+    const s = sectionStatuses(p);
+    expect(s.experience.completed).toBe(false);
+    expect(s.education.completed).toBe(false);
+    expect(s.certifications.completed).toBe(false);
+    expect(s.skills.completed).toBe(false);
+
+    p.educations[0].course = "ADS";
+    p.certifications[0].name = "Excel";
+    expect(sectionStatuses(p).education.completed).toBe(true);
+    expect(sectionStatuses(p).certifications.completed).toBe(true);
   });
 });

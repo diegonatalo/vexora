@@ -97,7 +97,7 @@ export const ExperienceSection = () => {
                   handleLabel={`Reordenar experiência ${i + 1}`}
                   disabled={fields.length < 2}
                 >
-                  {(handle) =>
+                  {(handle, moves) =>
                     opened.has(experienceId) ? (
                       <CardItem
                         title={`Experiência ${i + 1}`}
@@ -105,6 +105,7 @@ export const ExperienceSection = () => {
                         aside="Mais recente primeiro"
                         removeLabel={`Remover experiência ${i + 1}`}
                         handle={handle}
+                        moves={moves}
                         visible={
                           <VisibilityToggle
                             name={`experiences.${i}.visible`}
@@ -135,6 +136,7 @@ export const ExperienceSection = () => {
                           name={`experiences.${i}.visible`}
                           item={`experiência ${i + 1}`}
                         />
+                        {moves}
                       </div>
                     )
                   }
@@ -178,7 +180,7 @@ const CollapsedExperience = ({
       type="button"
       onClick={onOpen}
       aria-expanded={false}
-      className="border-line bg-surface hover:bg-sunken rounded-card flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 border px-4 py-3 text-left transition duration-150"
+      className="border-line bg-surface hover:bg-sunken rounded-card flex min-h-16 min-w-0 flex-1 basis-40 items-center justify-between gap-3 border px-4 py-3 text-left transition duration-150"
     >
       <span className="flex min-w-0 items-center gap-3">
         <span className="border-line bg-sunken text-ink-2 grid size-7 shrink-0 place-items-center rounded-full border font-mono text-xs">

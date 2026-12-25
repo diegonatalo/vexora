@@ -30,6 +30,39 @@ test("um texto maior que o limite avisa no campo e volta igual depois de recarre
   await expect(page.getByRole("textbox", { name: "Idioma" })).toHaveValue(shown);
 });
 
+test("um e-mail inválido: a tela diz que ele não foi guardado", async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Maria Souza");
+  const email = page.getByRole("textbox", { name: "E-mail" });
+  await email.fill("maria,souza@exemplo.com");
+  await expect(page.getByRole("status").filter({ hasText: "Salvo, menos: E-mail." })).toBeVisible();
+  await email.fill("maria@exemplo.com");
+  await saved(page);
+  await page.reload();
+  await expect(email).toHaveValue("maria@exemplo.com");
+});
+
+test("Subir muda a ordem sem arrastar, e ela continua depois de recarregar", async ({ page }) => {
+  await openEditor(page);
+  const openCertifications = () =>
+    page.getByRole("navigation", { name: "Seções" }).getByRole("button", { name: /Certificações/ }).click();
+  await openCertifications();
+  const names = page.getByRole("textbox", { name: "Nome da certificação" });
+  for (const [i, name] of ["Primeira", "Segunda"].entries()) {
+    await page.getByRole("button", { name: "Adicionar certificação" }).click();
+    await names.nth(i).fill(name);
+  }
+  await page.getByRole("button", { name: "Subir certificação 2" }).click();
+  await expect(page.getByRole("button", { name: "Subir certificação 1" })).toBeFocused();
+  await expect(names.first()).toHaveValue("Segunda");
+  await saved(page);
+
+  await page.reload();
+  await openCertifications();
+  await expect(names.first()).toHaveValue("Segunda");
+  await expect(names.nth(1)).toHaveValue("Primeira");
+});
+
 test("sem nome, não deixa baixar o PDF", async ({ page }) => {
   await openEditor(page);
   const button = page.getByRole("button", { name: "Baixar PDF" });

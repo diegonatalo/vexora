@@ -85,6 +85,29 @@ describe("AccountCard", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it("sair salva o pendente antes de encerrar a sessão; se a pessoa desistir, fica na conta", async () => {
+    const steps: string[] = [];
+    const beforeSignOut = vi.fn(async () => steps.push("salvar") > 1);
+    authClient.signOut.mockImplementation(async () => {
+      steps.push("sair");
+      return { error: null };
+    });
+    render(
+      <AccountCard
+        account={{ id: "ana", name: "Ana", email: "ana@exemplo.com" }}
+        beforeSignOut={beforeSignOut}
+        onSignedOut={() => steps.push("saiu")}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    expect(steps).toEqual(["salvar"]);
+    expect(assign).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    expect(steps).toEqual(["salvar", "salvar", "sair", "saiu"]);
+    expect(assign).toHaveBeenCalled();
+  });
+
   it("sair de todos os aparelhos encerra os outros e depois este", async () => {
     authClient.revokeOtherSessions.mockResolvedValue({ error: null });
     authClient.signOut.mockResolvedValue({ error: null });

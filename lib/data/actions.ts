@@ -6,7 +6,7 @@ import { buildDataExport, type DataExport } from "@/lib/data-export";
 import { db } from "@/lib/db";
 import { profiles, user as users } from "@/lib/db/schema";
 import { loadNewerProfile, toSaved } from "@/lib/data/queries";
-import { parseProfileInput, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
+import { parseProfileDraft, parseVersion, type SaveResult, type VersionCheck } from "@/lib/profile-input";
 import { getCurrentUser } from "@/lib/session";
 import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
 
@@ -28,6 +28,7 @@ import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
  * Se outra aba ou aparelho salvou antes, não grava nada e devolve `conflict` com o
  * que está salvo: a tela antiga nunca apaga o que foi salvo em outro lugar, e a
  * pessoa decide entre o salvo e o desta aba sem perder o que digitou.
+ * Um campo inválido não é guardado, e a resposta diz qual (`discarded`).
  */
 export async function saveProfile(owner: unknown, input: unknown, baseVersion: unknown): Promise<SaveResult> {
   const user = await getCurrentUser();
@@ -35,16 +36,17 @@ export async function saveProfile(owner: unknown, input: unknown, baseVersion: u
   if (user.id !== owner) return { status: "account_changed" };
   const userId = user.id;
   if (!(await consumeRateLimit(writeLimitKey(userId), WRITE_RATE))) return { status: "busy" };
-  const profile = parseProfileInput(input);
+  const draft = parseProfileDraft(input);
   const version = parseVersion(baseVersion);
-  if (!profile || version === null) return { status: "invalid" };
+  if (!draft || version === null) return { status: "invalid" };
+  const { profile, discarded } = draft;
 
   const [row] = await db
     .update(profiles)
     .set({ data: profile, version: sql`${profiles.version} + 1` })
     .where(and(eq(profiles.userId, userId), eq(profiles.id, profile.id), eq(profiles.version, version)))
     .returning({ version: profiles.version });
-  if (row) return { status: "saved", version: row.version };
+  if (row) return { status: "saved", version: row.version, discarded };
 
   const [current] = await db
     .select()

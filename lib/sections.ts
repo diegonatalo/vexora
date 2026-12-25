@@ -1,5 +1,5 @@
-import type { Profile } from "@/lib/schema";
-import { isVisible } from "@/lib/visibility";
+import { buildCv } from "@/lib/pdf/cv-model";
+import { isValidEmail, type Profile } from "@/lib/schema";
 
 export const SECTIONS = [
   { id: "personal", title: "Dados pessoais" },
@@ -19,36 +19,30 @@ export type SectionStatus = {
 
 const filled = (v: string) => v.trim() !== "";
 
-const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function sectionStatuses(p: Profile): Record<SectionId, SectionStatus> {
   const personalComplete =
     filled(p.fullName) &&
     filled(p.desiredJobTitle) &&
     filled(p.cityState) &&
     filled(p.phone) &&
-    SIMPLE_EMAIL.test(p.email);
+    isValidEmail(p.email);
 
-  const expCount = p.experiences.filter(isVisible).length;
-  const eduCount = p.educations.filter(isVisible).length;
-  const certCount = p.certifications.filter(isVisible).length;
-  const hasSkills = p.skills.some(
-    (g) => isVisible(g) && g.items.length > 0,
-  );
+  // As listas contam pelo que vai para o PDF: item oculto ou em branco não conclui a seção.
+  const cv = buildCv(p);
 
   return {
     personal: { completed: personalComplete },
     summary: { completed: filled(p.summary) },
     experience: {
-      completed: expCount > 0,
+      completed: cv.experiences.length > 0,
     },
     education: {
-      completed: eduCount > 0,
+      completed: cv.educations.length > 0,
     },
     certifications: {
-      completed: certCount > 0,
+      completed: cv.certifications.length > 0,
     },
-    skills: { completed: hasSkills },
+    skills: { completed: cv.skills.length > 0 },
     links: {
       completed: filled(p.links.linkedin),
     },

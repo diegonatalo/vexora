@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseProfileInput, parseVersion, sameProfile } from "@/lib/profile-input";
+import { parseProfileDraft, parseProfileInput, parseStoredProfile, parseVersion, sameProfile } from "@/lib/profile-input";
 import { LIMITS, createEmptyExperience, createEmptyProfile } from "@/lib/schema";
+import { completeProfile } from "@/tests/fixtures";
 
 describe("parseProfileInput", () => {
   it("aceita um perfil válido como está", () => {
@@ -52,6 +53,50 @@ describe("parseProfileInput", () => {
     const loop: Record<string, unknown> = {};
     loop.self = loop;
     expect(parseProfileInput(loop)).toBeNull();
+  });
+});
+
+describe("parseProfileDraft", () => {
+  it("diz quais campos preenchidos não foram guardados", () => {
+    const profile = {
+      ...createEmptyProfile(),
+      fullName: "Ana",
+      email: "josé@exemplo.com",
+      experiences: [createEmptyExperience(), { ...createEmptyExperience(), start: "05/2023", end: "01/2020" }],
+    };
+    profile.links.linkedin = "https://";
+    const draft = parseProfileDraft(profile)!;
+    expect(draft.profile).toMatchObject({ fullName: "Ana", email: "" });
+    expect(draft.discarded.sort()).toEqual(["E-mail", "Experiência 2 (Fim)", "LinkedIn"]);
+  });
+
+  it("com tudo válido, a lista vem vazia", () => {
+    expect(parseProfileDraft({ ...createEmptyProfile(), fullName: "Ana " })?.discarded).toEqual([]);
+  });
+});
+
+describe("parseStoredProfile", () => {
+  it("o que está salvo abre igual", () => {
+    const profile = { ...completeProfile(), id: "p1" };
+    expect(parseStoredProfile(profile)).toEqual(profile);
+  });
+
+  it("sem uma lista ou um link, abre com o resto preservado", () => {
+    const full = completeProfile();
+    const { linkedin, github } = full.links;
+    const stored: Record<string, unknown> = { ...full, links: { linkedin, github } };
+    delete stored.languages;
+    expect(parseStoredProfile(stored)).toEqual({
+      ...full,
+      links: { linkedin, github, portfolio: "" },
+      languages: [],
+    });
+  });
+
+  it("devolve null para o que não dá para ler, em vez de um perfil vazio", () => {
+    for (const bad of [null, "texto", [], {}, { perfil: completeProfile() }, { ...completeProfile(), experiences: "x" }]) {
+      expect(parseStoredProfile(bad)).toBeNull();
+    }
   });
 });
 

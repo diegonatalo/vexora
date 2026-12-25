@@ -86,11 +86,24 @@ describe.skipIf(!url || sameAsApp)("dados do currículo no Postgres", () => {
     });
   });
 
+  it("um currículo ilegível não abre vazio nem é trocado por outro", async () => {
+    const { profile, version } = await loadProfile(ana.id);
+    const broken = { ...profile, experiences: "ilegível" } as unknown as Profile;
+    await db.update(profiles).set({ data: broken }).where(eq(profiles.userId, ana.id));
+    await expect(loadProfile(ana.id)).rejects.toThrow("não pôde ser lido");
+    expect((await rowOf(ana.id)).data).toEqual(broken);
+    expect((await rowOf(ana.id)).version).toBe(version);
+  });
+
   describe("saveProfile", () => {
     it("com a versão certa grava e sobe a versão", async () => {
       const { profile, version } = await loadProfile(ana.id);
-      expect(await saveProfile(ana.id, named(profile, "Ana Souza"), version)).toEqual({ status: "saved", version: 2 });
-      expect(await saveProfile(ana.id, named(profile, "Ana S."), 2)).toEqual({ status: "saved", version: 3 });
+      expect(await saveProfile(ana.id, named(profile, "Ana Souza"), version)).toEqual({
+        status: "saved",
+        version: 2,
+        discarded: [],
+      });
+      expect(await saveProfile(ana.id, named(profile, "Ana S."), 2)).toMatchObject({ status: "saved", version: 3 });
       const row = await rowOf(ana.id);
       expect(row.version).toBe(3);
       expect(row.data.fullName).toBe("Ana S.");
@@ -109,7 +122,8 @@ describe.skipIf(!url || sameAsApp)("dados do currículo no Postgres", () => {
       const { profile, version } = await loadProfile(ana.id);
       // como o formulário guarda: texto com espaço no fim e e-mail pela metade
       const typed = { ...profile, fullName: "Ana Souza ", email: "ana@" };
-      expect(await saveProfile(ana.id, typed, version)).toEqual({ status: "saved", version: 2 });
+      // o e-mail inválido não é guardado, e a resposta diz isso
+      expect(await saveProfile(ana.id, typed, version)).toEqual({ status: "saved", version: 2, discarded: ["E-mail"] });
 
       // a resposta se perdeu: a aba tenta de novo com a versão antiga
       const result = await saveProfile(ana.id, typed, version);

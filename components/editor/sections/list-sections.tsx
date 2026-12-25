@@ -54,12 +54,13 @@ export const EducationSection = () => {
                 handleLabel={`Reordenar formação ${i + 1}`}
                 disabled={fields.length < 2}
               >
-                {(handle) => (
+                {(handle, moves) => (
                   <CardItem
                     title={`Formação ${i + 1}`}
                     removeLabel={`Remover formação ${i + 1}`}
                     onRemove={() => removeAt(i)}
                     handle={handle}
+                    moves={moves}
                     visible={
                       <VisibilityToggle
                         name={`educations.${i}.visible`}
@@ -163,12 +164,13 @@ export const CertificationsSection = () => {
                 handleLabel={`Reordenar certificação ${i + 1}`}
                 disabled={fields.length < 2}
               >
-                {(handle) => (
+                {(handle, moves) => (
                   <CardItem
                     title={`Certificação ${i + 1}`}
                     removeLabel={`Remover certificação ${i + 1}`}
                     onRemove={() => removeAt(i)}
                     handle={handle}
+                    moves={moves}
                     visible={
                       <VisibilityToggle
                         name={`certifications.${i}.visible`}
@@ -313,12 +315,13 @@ export const SkillsSection = () => {
                 handleLabel={`Reordenar grupo de habilidades ${i + 1}`}
                 disabled={fields.length < 2}
               >
-                {(handle) => (
+                {(handle, moves) => (
                   <CardItem
                     title={`Grupo ${i + 1}`}
                     removeLabel={`Remover grupo de habilidades ${i + 1}`}
                     onRemove={() => removeSkillAt(i)}
                     handle={handle}
+                    moves={moves}
                     visible={
                       <VisibilityToggle
                         name={`skills.${i}.visible`}
