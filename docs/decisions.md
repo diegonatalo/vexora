@@ -81,7 +81,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 
 ## Reordenação e tema escuro
 
-- **Arrastar e soltar com `@dnd-kit`** (Experiência, Formação e Certificações): funciona com mouse, toque e teclado (alça "Reordenar…": espaço para pegar, setas, espaço para soltar, Esc cancela), com avisos em português para leitores de tela. Escolhi a biblioteca em vez de HTML5 drag-and-drop nativo, que não funciona em toque nem por teclado. A reordenação usa `move` do `useFieldArray`, então o formulário, a validação e o PDF seguem a nova ordem. A alça some quando há só 1 item.
+- **Arrastar e soltar com `@dnd-kit`** (Experiência, Formação e Certificações): funciona com mouse, toque e teclado (alça "Reordenar…": espaço para pegar, setas, espaço para soltar, Esc cancela), com avisos em português para leitores de tela. Escolhi a biblioteca em vez de HTML5 drag-and-drop nativo, que não funciona em toque nem por teclado. Cada item tem também os botões Subir e Descer, para quem não consegue arrastar (WCAG 2.5.7). A reordenação usa `move` do `useFieldArray`, então o formulário, a validação e o PDF seguem a nova ordem. A alça e os botões somem quando há só 1 item.
 - **Tema escuro por tokens:** os mesmos nomes de cor ganham valores novos na classe `dark` do `<html>`. Sem escolha da pessoa vale o modo do sistema (`prefers-color-scheme`). O botão de lua/sol grava a escolha em `localStorage` (`vexora:theme:v1`); um script no `<head>` aplica o tema antes da primeira pintura (sem flash claro). A pré-visualização do PDF continua branca: é o papel.
 
 ## Nome: Vexora
@@ -100,7 +100,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 
 - **Sem limites de quantidade** de experiências, formações, certificações e idiomas. Continuam só os 3 tópicos por experiência, de 110 caracteres (`LIMITS` em `lib/schema.ts`), e o tamanho máximo de cada texto (`TEXT_LIMITS`). O campo da tela usa o mesmo limite do servidor (`LimitedField`): o que passa não entra, com um aviso no campo, para a tela mostrar exatamente o que foi salvo. O que protege a regra de 1 página é o ajuste automático (Fase 4): se não couber, avisa e bloqueia o download.
 - **Interruptor "Exibir no CV"** em cada item (inclusive nas experiências recolhidas e nos grupos de habilidades): liga e desliga sem apagar. **`undefined` conta como exibido**, então dados salvos antes continuam válidos.
-- **Um único ponto de filtro:** `somenteVisiveis(perfil)` devolve uma cópia sem os ocultos, usada em `montarCv` e no editor (preview, checagens e download).
+- **Um único ponto de filtro:** `somenteVisiveis(perfil)` devolve uma cópia sem os ocultos, usada em `montarCv` e no editor (preview e download). As checagens e as sugestões recebem o perfil completo e pulam os ocultos, para citar o número que o cartão mostra.
 
 ## Links clicáveis e navegação
 
@@ -139,7 +139,9 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 - **Rascunho continua sendo salvo:** o servidor valida com o mesmo `profileSchema` e o `sanitize`; um campo pela metade é esvaziado em vez de recusar o salvamento. Acima de `LIMITS.profileBytes` (200 KB) é recusado.
 - **Duas abas ou dois aparelhos:** cada salvamento leva a `version` que a tela carregou, e o `update` só grava se ela ainda for a do banco. Se não for, nada é gravado e a tela avisa "salvo em outra aba ou aparelho", sem perder as edições.
 - **Aba antiga avisada ao voltar:** ao ganhar foco ou ficar visível sem nada pendente, a tela pergunta ao servidor se há versão maior que a sua (`checkProfileVersion`, no máximo uma vez a cada 2 s) e oferece "Carregar a versão salva" antes de a pessoa editar. Sem `BroadcastChannel`: a mesma conferência cobre outra aba e outro aparelho.
-- **Salvamento em segundo plano:** debounce de 600 ms, um salvamento por vez (o próximo usa a versão que o anterior devolveu). Enquanto há algo não salvo, o navegador pergunta antes de fechar a aba (`beforeunload`). Erro de rede aparece no topo e a próxima edição tenta de novo.
+- **Salvamento em segundo plano:** debounce de 600 ms, um salvamento por vez (o próximo usa a versão que o anterior devolveu). Enquanto há algo não salvo, o navegador pergunta antes de fechar a aba (`beforeunload`). Erro de rede aparece no topo, com "Tentar de novo", e o app tenta sozinho: a cada 30 s, quando a conexão volta e ao voltar à aba. Toda tentativa leva a versão da tela, então o que outro aparelho salvou nesse meio tempo vira conflito, nunca é sobrescrito. Esconder a página salva na hora o que esperava a pausa, e "Sair" salva antes de encerrar a sessão (se não der, pergunta). O que não foi salvo fica só na memória da aba: guardar uma cópia no navegador mudaria a política de privacidade.
+- **Campo inválido não é guardado, e a tela diz qual:** `saveProfile` devolve os campos que o `sanitize` esvaziou (`discarded`), e o topo mostra "Salvo, menos: E-mail". As checagens de contato e de datas usam as mesmas regras do schema.
+- **Currículo ilegível nunca abre vazio:** o que foi salvo antes de um campo existir ganha o padrão dele (`parseStoredProfile`); o que não dá para ler lança erro e mostra a tela de erro, porque a próxima edição de um editor vazio gravaria por cima do original.
 - **Banco de desenvolvimento:** a branch `dev` do Neon tem o banco `vexora_dev`; a trava de `lib/dev-database.ts` recusa qualquer banco que não termine em `_dev` no `pnpm dev`, nas migrações e no E2E. O CI usa um Postgres descartável.
 - **Privacidade e termos:** `components/legal-page.tsx` e `components/site-footer.tsx` seguem iguais ao modelo do standard-kit (o check exige). O visual do app entra pela barra do topo e pelas abas Privacidade/Termos, passadas como `header`.
 
@@ -165,7 +167,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 
 - **Baixar meus dados:** a conta baixa a si mesma e o currículo em JSON (`lib/data-export.ts`). Excluir a conta pede a senha e apaga tudo.
 - **Limpeza da conta** (`lib/auth-cleanup.ts`, do modelo): sessões e links vencidos, contagens de tentativas paradas e cadastros não confirmados há 7 dias.
-- **Limite de salvamentos por conta:** `saveProfile` conta cada salvamento (`WRITE_RATE`, 120 por minuto, com `lib/account-rate-limit.ts`) e responde "ocupado" acima disso; o editor diz o motivo e tenta de novo na próxima edição.
+- **Limite de salvamentos por conta:** `saveProfile` conta cada salvamento (`WRITE_RATE`, 120 por minuto, com `lib/account-rate-limit.ts`) e responde "ocupado" acima disso; o editor diz o motivo e tenta de novo sozinho.
 - **Links do perfil só `http` e `https`** (nada de `javascript:`, `data:` ou `file:`), conferidos no schema.
 - **Cabeçalhos de segurança** em `lib/security-headers.ts` (CSP, `nosniff`, referrer e permissions policies). A CSP libera `data:` em `connect-src`, porque o motor de layout do PDF carrega dados assim.
 - "Sair de todos os aparelhos" no cartão da conta.
