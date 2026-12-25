@@ -47,7 +47,7 @@ O editor pede uma conta (e-mail e senha, com Better Auth, confirmada por um link
 - **Verificação ATS.** Nove checagens no PDF real, relido com pdfjs: contato, títulos, fonte, caracteres, imagens e páginas, cada uma com o problema e a correção.
 - **Pré-visualização fiel.** A prévia desenha os mesmos bytes que serão baixados, em canvas, para funcionar também no iOS e em Androids que não exibem PDF em iframe.
 - **Organização livre.** Arraste experiências, formações e certificações. "Exibir no CV" oculta um item do PDF sem apagá-lo. Habilidades em grupos com nomes seus.
-- **Conta e privacidade (LGPD).** E-mail confirmado por link. Cada conta vê só o próprio currículo, baixa os dados em JSON e, excluída com a senha, apaga tudo.
+- **Conta e privacidade (LGPD).** E-mail confirmado por link. Cada conta vê só o próprio currículo, baixa uma cópia em JSON e, ao ser excluída, tem os dados apagados.
 - **Em qualquer aparelho.** O currículo abre onde você entrar, e duas abas editando ao mesmo tempo não se sobrescrevem. Temas claro e escuro, em português do Brasil.
 
 ## Demonstração

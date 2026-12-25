@@ -223,7 +223,7 @@ export const LandingPage = () => (
               Perguntas frequentes
             </h2>
             <p className="text-ink-2 text-[15px] leading-relaxed">
-              O perfil fica na sua conta, só você vê, e excluir a conta apaga tudo.{" "}
+              O perfil fica na sua conta, nenhuma outra conta vê, e excluir a conta apaga os seus dados do app.{" "}
               <Link href="/privacidade" className="text-ink decoration-line-strong font-medium underline underline-offset-[3px]">
                 Leia a política de privacidade
               </Link>

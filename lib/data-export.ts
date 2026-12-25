@@ -12,8 +12,8 @@ export type DataExport = {
 };
 
 /**
- * Tudo o que a conta guarda no banco, num arquivo que a pessoa leva (LGPD, art. 18, V).
- * A senha (hash), as sessões e os links de e-mail ficam de fora: não são dados que se levam.
+ * A conta e o currículo, num arquivo que a pessoa leva (LGPD, art. 18, V). A senha (hash), as
+ * sessões, as contagens e os links de e-mail ficam de fora, e a política diz isso.
  */
 export const buildDataExport = (
   account: { name: string; email: string; createdAt: Date },
