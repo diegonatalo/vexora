@@ -24,8 +24,9 @@ const PUBLIC = [
   { path: "/termos", heading: "Termos de uso" },
 ];
 
-/** Troca de seção pelo menu e espera o título dela. */
+/** Troca de seção pelo menu e espera o título dela. A que já está aberta não muda o foco. */
 const openSection = async (page: Page, title: string) => {
+  if (await h1(page, title).isVisible()) return;
   await page.getByRole("navigation", { name: "Seções" }).getByRole("button", { name: title }).click();
   await expect(h1(page, title)).toBeFocused();
 };
