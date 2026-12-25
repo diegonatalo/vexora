@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { parseProfileInput, type SavedProfile } from "@/lib/profile-input";
+import { parseStoredProfile, type SavedProfile } from "@/lib/profile-input";
 import { createEmptyProfile } from "@/lib/schema";
 
 /**
@@ -33,11 +33,15 @@ export async function loadNewerProfile(userId: string, version: number): Promise
 }
 
 /**
- * Um dado que deixou de bater com o schema volta consertado, ou vazio com o mesmo id.
+ * Um dado que deixou de bater com o schema volta consertado (`parseStoredProfile`). Se não
+ * tem conserto, lança erro: a tela de erro aparece no lugar do editor, e o que está salvo
+ * nunca é trocado por um currículo vazio.
  * Sempre passa pelo schema: o `jsonb` não guarda a ordem das chaves, e a tela compara
  * o que volta com o que mandou (resposta perdida, `sameProfile`).
  */
 export function toSaved(row: typeof profiles.$inferSelect): SavedProfile {
-  const profile = parseProfileInput(row.data) ?? { ...createEmptyProfile(), id: row.id };
+  const profile = parseStoredProfile(row.data);
+  // sem nada do currículo nem da conta no registro
+  if (!profile) throw new Error("O currículo salvo não pôde ser lido.");
   return { profile: { ...profile, id: row.id }, version: row.version };
 }

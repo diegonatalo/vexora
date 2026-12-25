@@ -1,4 +1,5 @@
-import { LIMITS, profileSchema, type Profile } from "@/lib/schema";
+import { fieldLabel } from "@/lib/field-labels";
+import { createEmptyProfile, LIMITS, profileSchema, type Profile } from "@/lib/schema";
 import { sanitize } from "@/lib/sanitize";
 
 /** O perfil salvo e a versão dele, que a tela manda de volta ao salvar. */
@@ -10,9 +11,11 @@ export type SavedProfile = { profile: Profile; version: number };
  * escolher sem perder o que digitou; sessão expirada, outra conta e dado inválido têm
  * cada um a sua mensagem; `busy` é salvamento demais em pouco tempo (`WRITE_RATE`).
  * Só falha inesperada (rede, banco) chega como exceção.
+ * Em `saved`, `discarded` traz os campos inválidos que não foram guardados, com o nome
+ * que têm na tela ("E-mail", "Experiência 2 (Fim)").
  */
 export type SaveResult =
-  | { status: "saved"; version: number }
+  | { status: "saved"; version: number; discarded: string[] }
   | { status: "conflict"; version: number; profile: Profile }
   | { status: "unauthorized" }
   | { status: "account_changed" }
@@ -33,10 +36,10 @@ export type VersionCheck =
 /**
  * O perfil que chegou do navegador, pronto para gravar, ou `null` se não serve.
  * Rascunhos são salvos enquanto a pessoa digita, então um campo pela metade
- * (data, e-mail) é esvaziado em vez de recusar tudo (lib/sanitize.ts).
- * Acima de `LIMITS.profileBytes` é recusado antes de qualquer validação.
+ * (data, e-mail) é esvaziado em vez de recusar tudo (lib/sanitize.ts), e `discarded`
+ * diz quais foram. Acima de `LIMITS.profileBytes` é recusado antes de qualquer validação.
  */
-export function parseProfileInput(input: unknown): Profile | null {
+export function parseProfileDraft(input: unknown): { profile: Profile; discarded: string[] } | null {
   let json: string | undefined;
   try {
     json = JSON.stringify(input);
@@ -44,7 +47,33 @@ export function parseProfileInput(input: unknown): Profile | null {
     return null;
   }
   if (json === undefined || new TextEncoder().encode(json).length > LIMITS.profileBytes) return null;
-  return sanitize(profileSchema, input);
+  const discarded = new Set<string>();
+  const profile = sanitize(profileSchema, input, (path) => discarded.add(fieldLabel(path)));
+  return profile && { profile, discarded: [...discarded] };
+}
+
+/** Só o perfil de `parseProfileDraft`. */
+export function parseProfileInput(input: unknown): Profile | null {
+  return parseProfileDraft(input)?.profile ?? null;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * O perfil como está no banco. O que foi gravado antes de um campo existir ganha o padrão
+ * dele, e o resto fica como estava. `null` se não dá para ler: quem chama não pode trocar
+ * por um vazio, porque a próxima edição gravaria por cima do original.
+ */
+export function parseStoredProfile(data: unknown): Profile | null {
+  // sem o id não é um perfil: completar com o padrão o abriria vazio
+  if (!isRecord(data) || typeof data.id !== "string") return null;
+  const empty = createEmptyProfile();
+  return parseProfileInput({
+    ...empty,
+    ...data,
+    links: isRecord(data.links) ? { ...empty.links, ...data.links } : (data.links ?? empty.links),
+  });
 }
 
 /** Versão de salvamento válida (inteiro positivo), ou `null`. */
