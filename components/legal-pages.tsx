@@ -7,7 +7,7 @@ import { BUTTON } from "@/components/ui/styles";
 import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-23";
+const PRIVACY_UPDATED_AT = "2026-12-25";
 const TERMS_UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
@@ -200,8 +200,8 @@ export const PrivacyPage = () => (
           content: (
             <p>
               O botão &quot;Baixar PDF&quot; gera o currículo a qualquer momento. Em &quot;Sua conta&quot;, no editor,
-              &quot;Baixar meus dados&quot; baixa um arquivo JSON com tudo o que fica guardado: o nome, o e-mail e a data
-              de criação da conta, e o currículo inteiro.
+              &quot;Baixar meus dados&quot; baixa um arquivo JSON com o nome, o e-mail e a data de criação da conta e o
+              currículo inteiro. A senha, as sessões, as contagens e os links dos e-mails não vão no arquivo.
             </p>
           ),
         },
@@ -223,7 +223,7 @@ export const PrivacyPage = () => (
             <>
               <p>
                 Pela LGPD (art. 18), você pode pedir para confirmar, ver, corrigir, levar ou apagar seus dados. No
-                próprio editor, você vê e corrige o currículo, baixa todos os dados (&quot;Baixar meus dados&quot;) e
+                próprio editor, você vê e corrige o currículo, baixa a conta e o currículo (&quot;Baixar meus dados&quot;) e
                 exclui a conta.
               </p>
               <p>

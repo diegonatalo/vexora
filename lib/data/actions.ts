@@ -76,7 +76,7 @@ export type DataExportResult =
   | { status: "unauthorized" }
   | { status: "account_changed" };
 
-/** Tudo o que a conta guarda no banco, para a pessoa baixar (lib/data-export.ts). */
+/** A conta e o currículo, para a pessoa baixar (lib/data-export.ts). */
 export async function exportMyData(owner: unknown): Promise<DataExportResult> {
   const current = await getCurrentUser();
   if (!current) return { status: "unauthorized" };

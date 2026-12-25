@@ -81,7 +81,7 @@ export const AccountCard = ({
     leave();
   };
 
-  /** Tudo o que a conta guarda, num arquivo JSON (conta e currículo). */
+  /** A conta e o currículo, num arquivo JSON. */
   const exportData = async () => {
     if (pending) return;
     setPending(true);

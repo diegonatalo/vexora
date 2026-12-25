@@ -81,7 +81,7 @@ export const FAQ: Faq[] = [
   {
     question: "Onde ficam os meus dados?",
     answer:
-      "Na sua conta, num banco de dados em São Paulo. Cada conta vê só o próprio currículo, e excluir a conta apaga tudo.",
+      "Na sua conta, num banco de dados em São Paulo. Cada conta vê só o próprio currículo, e excluir a conta apaga os seus dados do app.",
   },
   {
     question: "Como levo o currículo para outro computador?",
