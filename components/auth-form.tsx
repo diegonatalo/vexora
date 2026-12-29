@@ -3,6 +3,7 @@
 import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode, type Ref } from "react";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
+import { useTypedBeforeLoad } from "@/hooks/use-typed-before-load";
 import {
   PASSWORD_MIN,
   hasErrors,
@@ -157,6 +158,7 @@ type FieldProps = {
 };
 
 export const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
+  const inputRef = useTypedBeforeLoad(input.value, input.onChange);
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div>
@@ -169,6 +171,7 @@ export const Field = ({ id, label, hint, error, input, trailing }: FieldProps) =
         }`}
       >
         <input
+          ref={inputRef}
           id={id}
           name={id.split("-").pop()}
           type={input.type}
