@@ -221,7 +221,18 @@ export function checkNoImages({ pdf }: AtsContext): Check {
 
 export function checkFitsOnOnePage({ profile, pdf }: AtsContext): Check {
   const title = "Cabe em 1 página";
-  if (pdf.pages <= 1) return { id: "one-page", ok: true, title };
+  if (pdf.pages <= 1) {
+    const [text] = pdf.pastMargin;
+    if (!text) return { id: "one-page", ok: true, title };
+    return {
+      id: "one-page",
+      ok: false,
+      title,
+      severity: "error",
+      problem: `Um texto passa da margem da folha: “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”.`,
+      fix: "Encurte o texto ou separe as palavras com espaços.",
+    };
+  }
   const [first] = suggestTrim(profile);
   return {
     id: "one-page",
@@ -248,13 +259,14 @@ export function checkStandardDates({ profile }: AtsContext): Check {
   );
   const badFormat = (v: { start: string; end: string; current: boolean }) =>
     invalid(v.start) || (!v.current && invalid(v.end));
-  const invalidExperiences = experiences.filter(badFormat);
-  const invalidEducations = educations.filter(badFormat);
-  if (invalidExperiences.length + invalidEducations.length === 0) {
-    const reversed = [
-      ...experiences.filter(endsBeforeStart).map((e) => `Experiência ${profile.experiences.indexOf(e) + 1}`),
-      ...educations.filter(endsBeforeStart).map((f) => `Formação ${profile.educations.indexOf(f) + 1}`),
-    ];
+  /** Os itens com o problema, com o número que o editor mostra. */
+  const listItems = (failing: (v: { start: string; end: string; current: boolean }) => boolean) => [
+    ...experiences.filter(failing).map((e) => `Experiência ${profile.experiences.indexOf(e) + 1}`),
+    ...educations.filter(failing).map((f) => `Formação ${profile.educations.indexOf(f) + 1}`),
+  ];
+  const invalidItems = listItems(badFormat);
+  if (invalidItems.length === 0) {
+    const reversed = listItems(endsBeforeStart);
     if (reversed.length === 0) return { id: "dates", ok: true, title };
     return {
       id: "dates",
@@ -265,19 +277,13 @@ export function checkStandardDates({ profile }: AtsContext): Check {
       fix: `Corrija o período em ${reversed.join(", ")}.`,
     };
   }
-  const where =
-    invalidExperiences.length > 0 && invalidEducations.length > 0
-      ? "nas experiências e na formação"
-      : invalidExperiences.length > 0
-        ? "em todas as experiências"
-        : "em todas as formações";
   return {
     id: "dates",
     ok: false,
     title,
     severity: "error",
     problem: "Datas fora do padrão.",
-    fix: `Use MM/AAAA ${where}.`,
+    fix: `Use MM/AAAA em ${invalidItems.join(", ")}.`,
   };
 }
 

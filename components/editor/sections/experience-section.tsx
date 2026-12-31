@@ -10,10 +10,10 @@ import {
   LimitedField,
   MonthYearField,
   CardItem,
+  CurrentField,
   VisibilityToggle,
   SectionHeader,
 } from "@/components/editor/form-fields";
-import { CheckboxField } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/icons";
 import { createEmptyExperience, LIMITS, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
@@ -209,7 +209,7 @@ const CollapsedExperience = ({
 };
 
 const ExperienceFields = ({ index }: { index: number }) => {
-  const { register, control } = useFormContext<Profile>();
+  const { control } = useFormContext<Profile>();
   const current = useWatch({ control, name: `experiences.${index}.current` });
   const bullets = useWatch({ control, name: `experiences.${index}.bullets` });
   const base = `experiences.${index}` as const;
@@ -240,10 +240,7 @@ const ExperienceFields = ({ index }: { index: number }) => {
         <MonthYearField name={`${base}.start`} label="Início" />
         <MonthYearField name={`${base}.end`} label="Fim" disabled={current} />
       </div>
-      <CheckboxField
-        label="Trabalho aqui atualmente"
-        {...register(`${base}.current`)}
-      />
+      <CurrentField base={base} label="Trabalho aqui atualmente" />
       <div>
         <h4 className="mb-2 font-medium">Tópicos</h4>
         <div className="space-y-4">

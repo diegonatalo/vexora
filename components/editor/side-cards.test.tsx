@@ -36,7 +36,7 @@ describe("PageSpace: o que resta na página", () => {
   const show = (level: number, freeLines: number) =>
     render(
       <PageSpace
-        measurement={{ pages: 1, text: "", images: 0, usedPct: 100, freeLines }}
+        measurement={{ pages: 1, text: "", images: 0, pastMargin: [], usedPct: 100, freeLines }}
         layoutFit={FIT_LEVELS[level]}
         fitted
         suggestions={[]}

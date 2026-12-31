@@ -3,6 +3,7 @@ import type { ReadPage, Measurement } from "@/types/pdf";
 /** Parâmetros de layout que a medição precisa conhecer. */
 export type MeasuredLayout = {
   marginV: number;
+  marginH: number;
   font: number;
   lineHeight: number;
 };
@@ -16,8 +17,14 @@ export function measurePages(
   images: number,
 ): Measurement {
   const text = pages.map((p) => p.text).join("\n");
+  // meia margem de folga: um espaço no fim da linha não conta como texto para fora
+  const pastMargin = pages.flatMap((p) =>
+    p.items
+      .filter((i) => i.str.trim() !== "" && i.right > p.width - layout.marginH / 2)
+      .map((i) => i.str.trim()),
+  );
   if (pages.length === 0) {
-    return { pages: 0, text, images, usedPct: 0, freeLines: 0 };
+    return { pages: 0, text, images, pastMargin, usedPct: 0, freeLines: 0 };
   }
 
   const usable = pages[0].height - 2 * layout.marginV;
@@ -35,6 +42,7 @@ export function measurePages(
     pages: pages.length,
     text,
     images,
+    pastMargin,
     usedPct: Math.round((total / usable) * 100),
     freeLines:
       pages.length === 1

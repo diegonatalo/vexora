@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 
 const FIELD_BASE =
-  "w-full rounded-field border bg-surface px-3.5 text-ink transition duration-150 placeholder:text-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted";
+  "w-full rounded-field border bg-surface px-3.5 text-ink transition duration-150 placeholder:text-muted focus:border-ink focus:ring-4 focus:ring-ink/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted";
 
 type FieldBaseProps = {
   label: string;

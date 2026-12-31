@@ -23,6 +23,7 @@ export const EditorScreen = ({ account, initial }: Props) => {
     keepMine,
     outdated,
     loadSaved,
+    savePending,
     saveBeforeLeaving,
     discardPending,
   } = useProfileSave(account.id, initial.version);
@@ -41,7 +42,14 @@ export const EditorScreen = ({ account, initial }: Props) => {
       onKeepMine={keepMine}
       outdated={outdated !== null}
       onLoadSaved={loadSaved}
-      footer={<AccountCard account={account} beforeSignOut={saveBeforeLeaving} onSignedOut={discardPending} />}
+      footer={
+        <AccountCard
+          account={account}
+          beforeExport={savePending}
+          beforeSignOut={saveBeforeLeaving}
+          onSignedOut={discardPending}
+        />
+      }
     />
   );
 };

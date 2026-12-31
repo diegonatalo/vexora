@@ -24,6 +24,7 @@ describe("landing", () => {
 
   it("a lista ATS da landing tem os títulos da verificação do editor", () => {
     const source = readFileSync(path.join(process.cwd(), "lib", "ats", "checks.ts"), "utf8");
-    for (const title of ATS_CHECKS) expect(source, title).toContain(`"${title}"`);
+    const titles = [...source.matchAll(/^ {2}const title = "(.+)";$/gm)].map(([, title]) => title);
+    expect(ATS_CHECKS).toEqual(titles);
   });
 });

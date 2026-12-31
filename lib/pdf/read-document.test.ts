@@ -20,8 +20,8 @@ describe("readDocument", () => {
       doc([
         page(
           [
-            { str: "Ana Souza", transform: [18, 0, 0, 18, 50, 800], hasEOL: true },
-            { str: "Desenvolvedora", transform: [0, 0, 6, 8, 50, 780] },
+            { str: "Ana Souza", transform: [18, 0, 0, 18, 50, 800], width: 90, hasEOL: true },
+            { str: "Desenvolvedora", transform: [0, 0, 6, 8, 50, 780], width: 70 },
           ],
           [],
         ),
@@ -30,10 +30,11 @@ describe("readDocument", () => {
     );
     expect(pages).toEqual([
       {
+        width: 595,
         height: 842,
         items: [
-          { str: "Ana Souza", y: 800, size: 18 },
-          { str: "Desenvolvedora", y: 780, size: 10 },
+          { str: "Ana Souza", y: 800, size: 18, right: 140 },
+          { str: "Desenvolvedora", y: 780, size: 10, right: 120 },
         ],
         text: "Ana Souza\nDesenvolvedora",
       },

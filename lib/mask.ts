@@ -91,13 +91,17 @@ function withHttps(text: string): string {
   return HAS_SCHEMA.test(text) ? text : `https://${text}`;
 }
 
+/** O endereço de um perfil sem o que vem depois dele: o rastreio (`?utm_…`) de quem compartilha e a âncora. */
+export const withoutParams = (url: string): string => url.replace(/[?#].*$/, "");
+
 /**
  * Perfil de rede social: aceita só o usuário ("ana-souza" ou "@ana-souza") e
- * monta o endereço; se já veio um endereço, só garante o https://.
+ * monta o endereço; se já veio um endereço, só garante o https:// e tira o rastreio.
+ * Com espaço no meio ("Ana Souza") não é um usuário: fica como foi digitado, e o campo avisa.
  */
 export function normalizeSocialProfile(input: string, base: string): string {
-  const text = input.trim();
-  if (text === "") return "";
+  const text = withoutParams(input.trim());
+  if (text === "" || /\s/.test(text)) return text;
   if (looksLikeAddress(text)) return withHttps(text.replace(/^\/+/, ""));
   return `${base}${text.replace(/^@/, "")}`;
 }

@@ -67,7 +67,7 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
             </span>
           </div>
           <ul className="mt-3 space-y-2 text-[12.5px]">
-            {ATS_CHECKS.slice(1, 3).concat(ATS_CHECKS[5]).map((check) => (
+            {ATS_CHECKS.slice(1, 3).concat("Cabe em 1 página").map((check) => (
               <li key={check} className="text-ink-2 flex items-center gap-2">
                 <span aria-hidden="true" className="bg-ok-soft text-ok grid size-4 shrink-0 place-items-center rounded-full">
                   <Icon name="check" size={10} strokeWidth={3} />

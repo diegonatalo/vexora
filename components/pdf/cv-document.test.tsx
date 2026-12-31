@@ -64,6 +64,24 @@ describe("CvDocument", () => {
     expect(pages).toBe(1);
   });
 
+  it("textos compridos sem espaço quebram dentro da margem, sem hífen e sem perder nada", async () => {
+    const p = completeProfile();
+    const site = `https://exemplo.com/${"portfolio/projeto-de-dados/".repeat(5)}fim`;
+    p.links.linkedin = "https://linkedin.com/in/ana-souza-1a2b3c4d5?utm_source=share&utm_medium=android_app";
+    p.links.portfolio = site;
+    p.skills = [{ title: "Técnicas", items: ["HTML/CSS/JavaScript/".repeat(8), "a".repeat(100)] }];
+    const { bytes, text, pastMargin } = await generateAndRead(buildCv(p));
+    expect(pastMargin).toEqual([]);
+    expect(text).toContain("linkedin.com/in/ana-souza-1a2b3c4d5");
+    expect(text).not.toContain("utm_");
+    const joined = text.replace(/\n/g, "");
+    expect(joined).toContain(site.replace("https://", ""));
+    expect(joined).toContain("a".repeat(100));
+    const urls = (await readLinks(bytes)).map((l) => l.url);
+    expect(urls).toContain("https://linkedin.com/in/ana-souza-1a2b3c4d5");
+    expect(urls).toContain(site);
+  });
+
   it("deixa e-mail, telefone e links clicáveis no PDF", async () => {
     const { bytes, text } = await generateAndRead(buildCv(completeProfile()));
     const links = await readLinks(bytes);

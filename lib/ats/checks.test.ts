@@ -62,6 +62,7 @@ function ctx(
     pages: 1,
     text: OK_TEXT,
     images: 0,
+    pastMargin: [],
     usedPct: 60,
     freeLines: 10,
   };
@@ -239,6 +240,15 @@ describe("fonte, imagens e página", () => {
   });
 });
 
+describe("margem da folha", () => {
+  it("texto para fora da margem reprova, com o começo dele", () => {
+    const pastMargin = ["portfolio.exemplo.com/um/caminho/bem/comprido/que/passa"];
+    const r = checkFitsOnOnePage(ctx({ pdf: { ...ctx().pdf, pastMargin } }));
+    expect(r).toMatchObject({ ok: false, severity: "error" });
+    expect(r.problem).toContain("“portfolio.exemplo.com/um/caminho/bem/com…”");
+  });
+});
+
 describe("datas", () => {
   it("falha com data fora do padrão, no formato do design", () => {
     const p = profile();
@@ -247,7 +257,7 @@ describe("datas", () => {
     expect(r).toMatchObject({
       ok: false,
       problem: "Datas fora do padrão.",
-      fix: "Use MM/AAAA em todas as experiências.",
+      fix: "Use MM/AAAA em Experiência 1.",
     });
   });
   it("exige fim quando não é o trabalho atual", () => {
@@ -259,7 +269,7 @@ describe("datas", () => {
   it("cobre formações", () => {
     const p = profile();
     p.educations[0].end = "12/19";
-    expect(checkStandardDates(ctx({}, p)).fix).toContain("formações");
+    expect(checkStandardDates(ctx({}, p)).fix).toBe("Use MM/AAAA em Formação 1.");
   });
   it("ignora itens ocultos", () => {
     const p = profile();

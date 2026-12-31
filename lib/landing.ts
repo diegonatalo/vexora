@@ -119,6 +119,9 @@ export const ATS_CHECKS = [
   "Coluna única, ordem de leitura correta",
   "Títulos de seção padrão",
   "Fonte compatível (Arial)",
+  "Letras e símbolos que a fonte do PDF tem",
   "Sem tabelas, ícones nem imagens",
   "Cabe em 1 página",
+  "Datas no padrão MM/AAAA",
+  "Contato completo",
 ];

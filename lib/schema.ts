@@ -62,13 +62,18 @@ const optionalUrl = z.union([
   z.url({ protocol: /^https?$/, message: "Informe uma URL válida." }),
 ]);
 
+// um perfil do LinkedIn ou do GitHub não tem espaço: é o nome da pessoa no lugar do usuário
+const profileUrl = optionalUrl.refine((v) => !/\s/.test(v), {
+  message: "Informe uma URL válida.",
+});
+
 const emailText = z.email({ message: "Informe um e-mail válido." });
 
 /** A regra de e-mail do servidor, para as checagens dizerem o mesmo que ele. */
 export const isValidEmail = (text: string) => emailText.safeParse(text).success;
 
 /** A regra de link do servidor (endereço http ou https completo). */
-export const isValidUrl = (text: string) => text !== "" && optionalUrl.safeParse(text).success;
+export const isValidUrl = (text: string) => text !== "" && profileUrl.safeParse(text).success;
 
 type Period = { start: string; end: string; current: boolean };
 
@@ -157,8 +162,8 @@ export const profileSchema = z.object({
     emailText,
   ]),
   links: z.object({
-    linkedin: optionalUrl,
-    github: optionalUrl,
+    linkedin: profileUrl,
+    github: profileUrl,
     portfolio: optionalUrl,
   }),
   summary: z.string().max(TEXT_LIMITS.summary),

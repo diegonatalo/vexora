@@ -1,4 +1,5 @@
 import { onlyVisible } from "@/lib/visibility";
+import { withoutParams } from "@/lib/mask";
 import { toPdfText } from "@/lib/pdf/text";
 import type { Profile } from "@/lib/schema";
 
@@ -170,10 +171,12 @@ export function buildCv(
     { text: clear(profile.cityState) },
     { text: clear(profile.phone), href: phoneHref(profile.phone) },
     { text: clear(profile.email), href: emailHref(profile.email) },
-    ...(["linkedin", "github", "portfolio"] as const).map((key) => ({
-      text: linkCurto(clear(profile.links[key])),
-      href: linkHref(profile.links[key]),
-    })),
+    // o que já estava salvo com o rastreio do "Compartilhar" também sai limpo
+    ...[
+      withoutParams(profile.links.linkedin),
+      withoutParams(profile.links.github),
+      profile.links.portfolio,
+    ].map((link) => ({ text: linkCurto(clear(link)), href: linkHref(link) })),
   ].filter((i) => i.text !== "");
 
   return {

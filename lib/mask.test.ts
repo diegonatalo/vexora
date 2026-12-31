@@ -141,6 +141,11 @@ describe("links", () => {
     ["www.linkedin.com/in/ana", "https://www.linkedin.com/in/ana"],
     ["https://linkedin.com/in/ana", "https://linkedin.com/in/ana"],
     ["http://linkedin.com/in/ana", "http://linkedin.com/in/ana"],
+    // o link do botão "Compartilhar" vem com rastreio
+    ["https://www.linkedin.com/in/ana-souza?utm_source=share&utm_medium=android_app", "https://www.linkedin.com/in/ana-souza"],
+    ["linkedin.com/in/ana#sobre", "https://linkedin.com/in/ana"],
+    // o nome no lugar do usuário não vira um link quebrado
+    ["Ana Souza", "Ana Souza"],
     ["", ""],
   ])("linkedin %j -> %j", (input, expected) => {
     expect(normalizeSocialProfile(input, BASE_LINKEDIN)).toBe(expected);
