@@ -13,8 +13,23 @@ import type { LayoutFit } from "@/types/pdf";
 import { SECTION_TITLES, type CvModel } from "@/lib/pdf/cv-model";
 import { FONT, FONT_BOLD } from "@/lib/pdf/fonts";
 
-// O hifenizador padrão é inglês: partiria palavras em português ("pro-gramação").
-Font.registerHyphenationCallback((word) => [word]);
+/** Tamanho a partir do qual uma palavra (um link, em geral) pode não caber numa linha. */
+const LONG_WORD = 40;
+
+/**
+ * Onde uma palavra pode quebrar. O hifenizador padrão é inglês e partiria palavras em português
+ * ("pro-gramação"), então nenhuma quebra; só a longa demais, que sairia da folha: depois da
+ * pontuação de um link ou, sem ela, em qualquer letra. Sem hífen, que mudaria o endereço.
+ */
+export const breakWord = (word: string) =>
+  word.length <= LONG_WORD
+    ? [word]
+    : word
+        .split(/(?<=[/.\-_?&=,;])/)
+        .flatMap((part) => (part.length <= LONG_WORD ? [part] : [...part]))
+        .map((string) => ({ string, hyphen: null }));
+
+Font.registerHyphenationCallback(breakWord);
 
 const TEXT_COLOR = "#000000";
 const SECONDARY_COLOR = "#333333";

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,8 @@ import { AccountCard } from "@/components/account-card";
 
 const assign = vi.fn();
 
-const setup = () => render(<AccountCard account={{ id: "ana", name: "Ana", email: "ana@exemplo.com" }} />);
+const setup = (props: Partial<ComponentProps<typeof AccountCard>> = {}) =>
+  render(<AccountCard account={{ id: "ana", name: "Ana", email: "ana@exemplo.com" }} {...props} />);
 
 beforeEach(() => {
   vi.stubGlobal("location", { origin: "http://localhost:3000", assign });
@@ -40,6 +42,23 @@ describe("AccountCard: baixar meus dados", () => {
     const blob = createObjectURL.mock.calls[0][0];
     expect(JSON.parse(await blob.text())).toEqual(data);
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^vexora-meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
+    click.mockRestore();
+  });
+
+  it("salva o pendente antes e, se não der, avisa que a última edição ficou de fora", async () => {
+    exportMyData.mockResolvedValue({ status: "ok", data: {} });
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:dados"), revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const beforeExport = vi.fn(async () => true);
+    setup({ beforeExport });
+    const button = screen.getByRole("button", { name: "Baixar meus dados" });
+    await userEvent.click(button);
+    expect(beforeExport.mock.invocationCallOrder[0]).toBeLessThan(exportMyData.mock.invocationCallOrder[0]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    beforeExport.mockResolvedValueOnce(false);
+    await userEvent.click(button);
+    expect(click).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert")).toHaveTextContent("sem a sua última edição");
     click.mockRestore();
   });
 

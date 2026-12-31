@@ -7,13 +7,14 @@ import {
   ListField,
   MonthYearField,
   CardItem,
+  CurrentField,
   VisibilityToggle,
   SectionHeader,
 } from "@/components/editor/form-fields";
 import { RemovalNotice, useItemRemoval } from "@/components/editor/item-removal";
 import { SortableItem, SortableList } from "@/components/editor/sortable";
 import { BUTTON } from "@/components/ui/styles";
-import { CheckboxField, TextField } from "@/components/ui/fields";
+import { TextField } from "@/components/ui/fields";
 import { newId, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 export const EducationSection = () => {
@@ -98,7 +99,7 @@ export const EducationSection = () => {
 };
 
 const EducationFields = ({ index }: { index: number }) => {
-  const { register, control } = useFormContext<Profile>();
+  const { control } = useFormContext<Profile>();
   const base = `educations.${index}` as const;
   const current = useWatch({ control, name: `${base}.current` });
   return (
@@ -121,7 +122,7 @@ const EducationFields = ({ index }: { index: number }) => {
         <MonthYearField name={`${base}.start`} label="Início" />
         <MonthYearField name={`${base}.end`} label="Fim" disabled={current} />
       </div>
-      <CheckboxField label="Ainda cursando" {...register(`${base}.current`)} />
+      <CurrentField base={base} label="Ainda cursando" />
     </>
   );
 };

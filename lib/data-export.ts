@@ -27,5 +27,9 @@ export const buildDataExport = (
   profile,
 });
 
-/** O nome do arquivo, com a data e sem nada da pessoa. */
-export const dataExportFileName = (now: Date) => `vexora-meus-dados-${now.toISOString().slice(0, 10)}.json`;
+/** O nome do arquivo, com a data (a do aparelho) e sem nada da pessoa. */
+export const dataExportFileName = (now: Date) => {
+  const twoDigits = (n: number) => String(n).padStart(2, "0");
+  const date = [now.getFullYear(), twoDigits(now.getMonth() + 1), twoDigits(now.getDate())].join("-");
+  return `vexora-meus-dados-${date}.json`;
+};

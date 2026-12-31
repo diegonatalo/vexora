@@ -31,4 +31,9 @@ describe("dataExportFileName", () => {
   it("tem a data e nada da pessoa", () => {
     expect(dataExportFileName(now)).toBe("vexora-meus-dados-2026-12-10.json");
   });
+
+  it("à noite, ainda é o dia do aparelho, e não o de Londres", () => {
+    expect(dataExportFileName(new Date(2026, 11, 31, 23, 30))).toBe("vexora-meus-dados-2026-12-31.json");
+    expect(dataExportFileName(new Date(2027, 0, 1, 0, 5))).toBe("vexora-meus-dados-2027-01-01.json");
+  });
 });

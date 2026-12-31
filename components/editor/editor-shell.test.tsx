@@ -41,6 +41,7 @@ function fakePrepared(
         .map((x) => x.toUpperCase())
         .join("\n"),
       images: 0,
+      pastMargin: [],
       usedPct: fitted ? 78 : 130,
       freeLines: fitted ? 5 : 0,
       ...measurement,

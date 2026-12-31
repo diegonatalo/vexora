@@ -23,6 +23,7 @@ function simulate(minLevel: number | null) {
           pages: fits ? 1 : 2,
           text: "",
           images: 0,
+          pastMargin: [],
           usedPct: fits ? 90 : 130,
           freeLines: 0,
         };

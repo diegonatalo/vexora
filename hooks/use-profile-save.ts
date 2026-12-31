@@ -239,14 +239,20 @@ export function useProfileSave(
     window.location.reload();
   }, []);
 
+  /** Salva já o pendente e devolve se tudo o que está na tela ficou salvo. */
+  const savePending = useCallback(async (): Promise<boolean> => {
+    if (!stopped.current && (pending.current || inFlight.current)) await flush();
+    return !pending.current;
+  }, [flush]);
+
   /**
    * Antes de sair da conta: salva o pendente. Se não der, pergunta; devolve se pode sair.
    * O pendente continua guardado (sair também pode falhar), até `discardPending`.
    */
-  const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
-    if (!stopped.current && (pending.current || inFlight.current)) await flush();
-    return !pending.current || window.confirm(LEAVE_WARNING);
-  }, [flush]);
+  const saveBeforeLeaving = useCallback(
+    async (): Promise<boolean> => (await savePending()) || window.confirm(LEAVE_WARNING),
+    [savePending],
+  );
 
   /** A sessão acabou de propósito (saiu ou excluiu a conta): nada mais a salvar nem a perguntar. */
   const discardPending = useCallback(() => {
@@ -366,6 +372,7 @@ export function useProfileSave(
     keepMine,
     outdated,
     loadSaved,
+    savePending,
     saveBeforeLeaving,
     discardPending,
   };

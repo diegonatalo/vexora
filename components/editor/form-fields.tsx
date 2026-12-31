@@ -2,11 +2,11 @@
 
 import { useState, type ReactNode, type Ref } from "react";
 import { Controller, useFormContext, type FieldPath } from "react-hook-form";
-import { TextAreaField, TextField } from "@/components/ui/fields";
+import { CheckboxField, TextAreaField, TextField } from "@/components/ui/fields";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
 import { limitText, maskMonthYear } from "@/lib/mask";
-import type { Profile } from "@/lib/schema";
+import { DATE_MM_YYYY, type Profile } from "@/lib/schema";
 
 /** Aviso de texto no limite; "" enquanto ainda cabe. */
 export const limitNotice = (value: string, limit: number) =>
@@ -92,6 +92,25 @@ export const MonthYearField = ({
       )}
     />
   );
+};
+
+/**
+ * "Trabalho aqui atualmente" e "Ainda cursando". Marcar desliga o campo Fim: uma data pela
+ * metade nele sai, porque o aviso para corrigi-la não teria como ser atendido.
+ */
+export const CurrentField = ({
+  base,
+  label,
+}: {
+  base: `experiences.${number}` | `educations.${number}`;
+  label: string;
+}) => {
+  const { register, getValues, setValue } = useFormContext<Profile>();
+  const clearPartialEnd = (event: { target: { checked: boolean } }) => {
+    if (event.target.checked && !DATE_MM_YYYY.test(getValues(`${base}.end`)))
+      setValue(`${base}.end`, "", { shouldDirty: true, shouldValidate: true });
+  };
+  return <CheckboxField label={label} {...register(`${base}.current`, { onChange: clearPartialEnd })} />;
 };
 
 /** Lista separada por vírgulas (itens de um grupo de habilidades) <-> array. */

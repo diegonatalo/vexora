@@ -29,10 +29,13 @@ const download = (content: string, type: string, name: string) => {
 /** A conta logada, com Baixar meus dados, Sair, Sair de todos os aparelhos e Excluir conta (que pede a senha). */
 export const AccountCard = ({
   account,
+  beforeExport = async () => true,
   beforeSignOut = async () => true,
   onSignedOut = () => {},
 }: {
   account: Account;
+  /** Salva o que está pendente antes de baixar os dados, que vêm do banco; `false` se não deu. */
+  beforeExport?: () => Promise<boolean>;
   /** Salva o que está pendente antes de encerrar a sessão; `false` cancela a saída. */
   beforeSignOut?: () => Promise<boolean>;
   /** A sessão acabou (saiu ou excluiu a conta), antes de trocar de página. */
@@ -87,10 +90,12 @@ export const AccountCard = ({
     setPending(true);
     setError(null);
     try {
+      const saved = await beforeExport();
       const result = await exportMyData(account.id);
       if (result.status === "ok") {
         const now = new Date();
         download(JSON.stringify(result.data, null, 2), "application/json", dataExportFileName(now));
+        if (!saved) setError("O arquivo foi baixado sem a sua última edição, que ainda não foi salva na conta.");
       } else if (result.status === "account_changed") {
         setError("Outra conta entrou neste navegador. Recarregue a página.");
       } else {

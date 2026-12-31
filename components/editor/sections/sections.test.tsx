@@ -10,6 +10,24 @@ import { PersonalDataSection, SummarySection } from "./simple-sections";
 
 const values = () => readValues(screen.getByTestId("values"));
 
+describe("trabalho atual e curso em andamento", () => {
+  it("marcar limpa o Fim pela metade, que o campo desligado não deixaria corrigir, e guarda o completo", async () => {
+    const education = { id: "f", course: "", institution: "", start: "02/2016", end: "03/2", current: false };
+    render(
+      <TestForm initial={{ educations: [education] }}>
+        <EducationSection />
+      </TestForm>,
+    );
+    const current = screen.getByRole("checkbox", { name: "Ainda cursando" });
+    await userEvent.click(current);
+    expect(values().educations[0]).toMatchObject({ end: "", current: true });
+    await userEvent.click(current);
+    await userEvent.type(screen.getByRole("textbox", { name: "Fim" }), "122019");
+    await userEvent.click(current);
+    expect(values().educations[0]).toMatchObject({ end: "12/2019", current: true });
+  });
+});
+
 describe("limite dos textos", () => {
   const item = { id: "i", course: "", institution: "", start: "", end: "", current: false };
   const sections: [string, () => React.JSX.Element, Partial<Profile>][] = [

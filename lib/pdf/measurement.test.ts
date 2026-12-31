@@ -3,11 +3,12 @@ import { measurePages } from "@/lib/pdf/measurement";
 import type { ReadPage } from "@/types/pdf";
 
 const A4 = 842;
-const layout = { marginV: 48, font: 11, lineHeight: 1.35 };
+const layout = { marginV: 48, marginH: 56, font: 11, lineHeight: 1.35 };
 
 const page = (ys: number[], size = 11): ReadPage => ({
+  width: 595,
   height: A4,
-  items: ys.map((y) => ({ str: "texto", y, size })),
+  items: ys.map((y) => ({ str: "texto", y, size, right: 300 })),
   text: ys.map(() => "texto").join("\n"),
 });
 
@@ -36,7 +37,7 @@ describe("medirPaginas", () => {
 
   it("ignora itens em branco ao achar o fim do conteúdo", () => {
     const p = page([700, 400]);
-    p.items.push({ str: "  ", y: 60, size: 11 });
+    p.items.push({ str: "  ", y: 60, size: 11, right: 300 });
     expect(measurePages([p], layout, 0).usedPct).toBe(
       measurePages([page([700, 400])], layout, 0).usedPct,
     );
@@ -46,6 +47,13 @@ describe("medirPaginas", () => {
     const m = measurePages([page([700]), page([700, 600])], layout, 2);
     expect(m.text).toBe("texto\ntexto\ntexto");
     expect(m.images).toBe(2);
+  });
+
+  it("acusa o texto que passa da margem direita, sem contar o espaço no fim da linha", () => {
+    const p = page([700, 400, 300]);
+    p.items[1] = { ...p.items[1], str: "comprido", right: 599 };
+    p.items[2] = { ...p.items[2], right: 543 };
+    expect(measurePages([p], layout, 0).pastMargin).toEqual(["comprido"]);
   });
 
   it("documento vazio não quebra", () => {

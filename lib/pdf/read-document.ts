@@ -16,7 +16,7 @@ type PdfDocument = {
   }>;
 };
 
-type PdfItem = { str: string; transform: number[]; hasEOL?: boolean };
+type PdfItem = { str: string; transform: number[]; width: number; hasEOL?: boolean };
 
 const isText = (i: unknown): i is PdfItem =>
   typeof i === "object" &&
@@ -38,11 +38,13 @@ export async function readDocument(
     const items = content.items.filter(isText);
 
     pages.push({
+      width: page.view[2] - page.view[0],
       height: page.view[3] - page.view[1],
       items: items.map((i) => ({
         str: i.str,
         y: i.transform[5],
         size: Math.hypot(i.transform[2], i.transform[3]),
+        right: i.transform[4] - page.view[0] + i.width,
       })),
       text: items.map((i) => i.str + (i.hasEOL ? "\n" : "")).join(""),
     });
