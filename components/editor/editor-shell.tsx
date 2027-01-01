@@ -16,6 +16,7 @@ import {
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtsCard } from "@/components/editor/ats-card";
+import { FormLoadContext } from "@/components/editor/form-load";
 import { PageSpace } from "@/components/editor/page-space";
 import { SectionNav } from "@/components/editor/section-nav";
 import {
@@ -192,6 +193,7 @@ export const EditorShell = ({
     },
     [form, onChange],
   );
+  const [loads, setLoads] = useState(0);
   const showSaved = (profile: Profile | null) => {
     if (!profile) return;
     loadingSavedRef.current = true;
@@ -200,6 +202,7 @@ export const EditorShell = ({
     } finally {
       loadingSavedRef.current = false;
     }
+    setLoads((count) => count + 1);
   };
   const listening = useSyncExternalStore(subscribeForm, () => listeningRef.current, () => false);
   const shownState = listening ? state : "loading";
@@ -482,7 +485,9 @@ export const EditorShell = ({
               disabled={state === "conflict" || state === "account_changed"}
               className="m-0 min-w-0 border-0 p-0"
             >
-              <ActiveSection />
+              <FormLoadContext value={loads}>
+                <ActiveSection />
+              </FormLoadContext>
             </fieldset>
             {/* em 320 px, dois nomes compridos não cabem lado a lado: o próximo desce */}
             <div className="border-line mt-10 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t px-5 pt-5 sm:-mx-8 sm:px-8 lg:-mx-9 lg:px-9">

@@ -580,6 +580,57 @@ describe("conflito", () => {
   });
 });
 
+describe("desfazer uma remoção depois de trocar o formulário", () => {
+  const stored: Profile = {
+    ...createEmptyProfile(),
+    certifications: [
+      { id: "c1", name: "Curso A", institution: "", year: "" },
+      { id: "c2", name: "Curso B", institution: "", year: "" },
+    ],
+  };
+  const shell = (extra: Partial<Parameters<typeof EditorShell>[0]>) => (
+    <EditorShell initialData={{ profile: stored }} state="saved" onChange={() => {}} {...extra} />
+  );
+  const names = () =>
+    screen.getAllByRole("textbox", { name: "Nome da certificação" }).map((field) => (field as HTMLInputElement).value);
+  const removeFirst = async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell({}));
+    await jumpTo(user, "Certificações");
+    await user.click(screen.getByRole("button", { name: "Remover certificação 1" }));
+    expect(names()).toEqual(["Curso B"]);
+    return { user, rerender };
+  };
+  const conflict = { state: "conflict", conflict: { profile: stored, version: 7 } } as const;
+
+  it.each([
+    ["Usar o que foi salvo", { ...conflict, onAcceptSaved: () => stored }],
+    ["Carregar a versão salva", { outdated: true, onLoadSaved: () => stored }],
+  ])("%s: o aviso de remoção some, e o item não entra duas vezes", async (button, props) => {
+    const { user, rerender } = await removeFirst();
+    rerender(shell(props));
+    await user.click(screen.getByRole("button", { name: button }));
+    rerender(shell({}));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
+    expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(screen.queryByText("Certificação 1 removida.")).toBeNull();
+
+    // uma remoção nova volta a poder ser desfeita
+    await user.click(screen.getByRole("button", { name: "Remover certificação 2" }));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
+  });
+
+  it("Manter o desta aba: desfazer continua valendo", async () => {
+    const { user, rerender } = await removeFirst();
+    rerender(shell(conflict));
+    await user.click(screen.getByRole("button", { name: "Manter o desta aba" }));
+    rerender(shell({}));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
+  });
+});
+
 describe("conflito: foco", () => {
   const saved = { ...createEmptyProfile(), fullName: "Da outra aba" };
   const shell = (state: "saved" | "saving" | "conflict", extra: Partial<Parameters<typeof EditorShell>[0]> = {}) => (
