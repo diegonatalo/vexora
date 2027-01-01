@@ -4,10 +4,10 @@ import { LegalPage } from "@/components/legal-page";
 import { SiteFooter } from "@/components/site-footer";
 import { Icon } from "@/components/ui/icons";
 import { BUTTON } from "@/components/ui/styles";
-import { AUTHOR_URL, PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
+import { AUTHOR_URL, PRIVACY_EMAIL, SITE_URL, SOURCE_URL, sessionCookieName } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-25";
+const PRIVACY_UPDATED_AT = "2027-01-01";
 const TERMS_UPDATED_AT = "2026-12-08";
 
 const linkClass = "text-ink decoration-line-strong font-medium underline underline-offset-[3px]";
@@ -162,10 +162,11 @@ export const PrivacyPage = () => (
           title: "Cookies e dados no navegador",
           content: (
             <p>
-              O único cookie é o de sessão, <code>better-auth.session_token</code>, necessário para manter você
-              conectado. Ele dura até você sair ou até 30 dias sem uso, e os scripts da página não conseguem lê-lo. No
-              navegador fica também a escolha de tema claro ou escuro (<code>vexora:theme:v1</code>). Não usamos
-              estatísticas de visita, propaganda nem cookies de rastreamento.
+              O único cookie é o de sessão, <code className="break-all">{sessionCookieName(SITE_URL)}</code>,
+              necessário para manter você conectado. Ele dura até você sair ou até 30 dias sem uso, e os scripts da
+              página não conseguem lê-lo. No navegador fica também a escolha de tema claro ou escuro (
+              <code>vexora:theme:v1</code>). Não usamos estatísticas de visita, propaganda nem cookies de
+              rastreamento.
             </p>
           ),
         },

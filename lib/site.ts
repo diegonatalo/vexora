@@ -15,6 +15,10 @@ function resolveUrl(): string {
 export const SITE_URL = resolveUrl();
 export const SITE_NAME = "Vexora";
 
+/** O cookie de sessão do Better Auth, que ganha o prefixo `__Secure-` quando o endereço é https. */
+export const sessionCookieName = (siteUrl: string) =>
+  `${siteUrl.startsWith("https://") ? "__Secure-" : ""}better-auth.session_token`;
+
 /**
  * Contato para pedidos sobre dados pessoais (LGPD, art. 18), mostrado em `/privacidade`.
  * Caixa única dos projetos; o `+vexora` separa os pedidos deste app.
