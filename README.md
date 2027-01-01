@@ -137,7 +137,7 @@ Para reexecutar ao salvar: `pnpm test:watch`.
 
 Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium, com uma conta nova por teste, e percorrem:
 
-- **Conta:** cadastro confirmado pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, sair de todos os aparelhos, senha errada, e-mail repetido, excluir a conta e baixar os dados. Uma conta não vê o currículo da outra.
+- **Conta:** cadastro confirmado pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, sair de todos os aparelhos, sessão encerrada no meio de uma edição, senha errada, e-mail repetido, excluir a conta e baixar os dados. Uma conta não vê o currículo da outra.
 - **Editor:** salvar e recarregar, reordenar sem arrastar, duas abas editando ao mesmo tempo, ficar sem conexão e voltar, gerar e baixar o PDF de verdade.
 - **Navegação:** da landing ao editor, o redirecionamento de `/editor` e as páginas de privacidade e termos.
 - **Acessibilidade:** o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.

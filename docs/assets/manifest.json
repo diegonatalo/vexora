@@ -6,5 +6,27 @@
     "shot-01.svg",
     "shot-02.svg",
     "shot-03.svg"
-  ]
+  ],
+  "images": {
+    "banner.svg": {
+      "source": "d44043d6b19148e7b2425f19f429f666879d587a2e91b18a95044d8cca5de4f9",
+      "file": "068868a48ba2feafa327f1efe5bd834db014ae1fe6221b7eb7fae15316ced15c"
+    },
+    "shot-01-light.svg": {
+      "source": "5c616d6d489c45515ac3fde87c1bc9867c598fd1833a31aa289b88c2013d6e09",
+      "file": "78b4379435bd83746d13876dc87c14cae435b3be81803ea97601e4223f1763b0"
+    },
+    "shot-01.svg": {
+      "source": "f863cba701b6ee7332af1acd3f9cc31612ef59d9656be481b58c4a5e5a7f7172",
+      "file": "d10d0ec255bfae7df503638743d3e591d744cf452b909c7c77ac4706f5e1e2d7"
+    },
+    "shot-02.svg": {
+      "source": "a74632c871a70b8a1ddf6e5c9cc07f2ad6eefc02e7f874eeb091aa05e04c5c45",
+      "file": "685c3c26315c278ec620b2ba8b3f1c3da0b595cd424d78b2b5fd08070cab6491"
+    },
+    "shot-03.svg": {
+      "source": "0a6ad0bc234f26fe9b5ad28adc5aeffa21ec874dc76b1e446401ccb5675c5cfd",
+      "file": "f3734f719a2718cbe4589c54dea269102b17e2d58e19ced9d41b9c6b0c76840c"
+    }
+  }
 }
