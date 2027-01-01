@@ -18,7 +18,7 @@ import { TextField } from "@/components/ui/fields";
 import { newId, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 export const EducationSection = () => {
-  const { control, getValues } = useFormContext<Profile>();
+  const { control, getValues, trigger } = useFormContext<Profile>();
   const { fields, append, remove, move, insert } = useFieldArray({
     control,
     name: "educations",
@@ -31,7 +31,10 @@ export const EducationSection = () => {
       message: `Formação ${i + 1} removida.`,
       restoredMessage: `Formação ${i + 1} restaurada.`,
       remove: () => remove(i),
-      restore: () => insert(i, value),
+      restore: () => {
+        insert(i, value);
+        void trigger(`educations.${i}`);
+      },
     });
   };
   return (
@@ -119,7 +122,7 @@ const EducationFields = ({ index }: { index: number }) => {
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <MonthYearField name={`${base}.start`} label="Início" />
+        <MonthYearField name={`${base}.start`} label="Início" revalidates={`${base}.end`} />
         <MonthYearField name={`${base}.end`} label="Fim" disabled={current} />
       </div>
       <CurrentField base={base} label="Ainda cursando" />
@@ -128,7 +131,7 @@ const EducationFields = ({ index }: { index: number }) => {
 };
 
 export const CertificationsSection = () => {
-  const { control, getValues } = useFormContext<Profile>();
+  const { control, getValues, trigger } = useFormContext<Profile>();
   const { fields, append, remove, move, insert } = useFieldArray({
     control,
     name: "certifications",
@@ -141,7 +144,10 @@ export const CertificationsSection = () => {
       message: `Certificação ${i + 1} removida.`,
       restoredMessage: `Certificação ${i + 1} restaurada.`,
       remove: () => remove(i),
-      restore: () => insert(i, value),
+      restore: () => {
+        insert(i, value);
+        void trigger(`certifications.${i}`);
+      },
     });
   };
   return (

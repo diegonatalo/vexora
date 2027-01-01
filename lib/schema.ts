@@ -77,9 +77,15 @@ export const isValidUrl = (text: string) => text !== "" && profileUrl.safeParse(
 
 type Period = { start: string; end: string; current: boolean };
 
-/** Fim antes do início (`current` ignora o fim). */
+/**
+ * Fim antes do início (`current` ignora o fim). Só compara duas datas completas: uma fora do
+ * padrão já tem o próprio erro, e a outra não pode ser descartada por causa dela.
+ */
 export const endsBeforeStart = (v: Period) =>
-  !v.current && v.start !== "" && v.end !== "" && monthsOf(v.start) > monthsOf(v.end);
+  !v.current &&
+  DATE_MM_YYYY.test(v.start) &&
+  DATE_MM_YYYY.test(v.end) &&
+  monthsOf(v.start) > monthsOf(v.end);
 
 function validatePeriod(v: Period, ctx: z.RefinementCtx) {
   if (endsBeforeStart(v)) {

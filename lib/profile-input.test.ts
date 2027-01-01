@@ -37,6 +37,12 @@ describe("parseProfileInput", () => {
     expect(parsed!.educations[0]).toMatchObject({ start: "03/2021", end: "" });
   });
 
+  it("um início fora do padrão não leva o fim junto", () => {
+    const experience = { ...createEmptyExperience(), start: "13/2022", end: "01/2022" };
+    const parsed = parseProfileInput({ ...createEmptyProfile(), experiences: [experience] });
+    expect(parsed!.experiences[0]).toMatchObject({ start: "", end: "01/2022" });
+  });
+
   it("recusa o que não é perfil", () => {
     expect(parseProfileInput(null)).toBeNull();
     expect(parseProfileInput("texto")).toBeNull();

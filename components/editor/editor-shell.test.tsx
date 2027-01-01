@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -235,6 +235,62 @@ describe("experiência", () => {
     await jumpTo(user, "Experiência");
     await user.click(screen.getByRole("button", { name: /Estagiário/ }));
     expect(screen.getAllByRole("textbox", { name: "Cargo" })).toHaveLength(2);
+  });
+});
+
+describe("período", () => {
+  const ORDER = /não pode ser anterior à de início/;
+  const LISTS = [
+    ["Experiência", "experiences", "Trabalho aqui atualmente"],
+    ["Formação", "educations", "Ainda cursando"],
+  ] as const;
+  const open = async (title: string, list: "experiences" | "educations", period: object) => {
+    const { user } = build((d) => {
+      d.profile.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev" }];
+      d.profile.educations = [{ id: "f", course: "ADS", institution: "", start: "", end: "", current: false }];
+      Object.assign(d.profile[list][0], period);
+    });
+    await jumpTo(user, title);
+    const field = (name: string) => screen.getByRole("textbox", { name });
+    return { user, start: field("Início"), end: field("Fim") };
+  };
+
+  it.each(LISTS)("%s: corrigir o início tira o erro do fim", async (title, list) => {
+    const { user, start, end } = await open(title, list, { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    expect(end).toHaveAccessibleDescription(ORDER);
+    await user.clear(start);
+    await user.type(start, "012021");
+    await waitFor(() => expect(end).toBeValid());
+  });
+
+  it.each(LISTS)("%s: o início que passa do fim mostra o erro no fim", async (title, list) => {
+    const { user, start, end } = await open(title, list, { start: "01/2021", end: "01/2022" });
+    await user.clear(start);
+    await user.type(start, "012023");
+    await waitFor(() => expect(end).toHaveAccessibleDescription(ORDER));
+  });
+
+  it.each(LISTS)("%s: marcar a caixa tira o erro do fim, e desmarcar traz de volta", async (title, list, label) => {
+    const { user, end } = await open(title, list, { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    expect(end).toBeInvalid();
+    const current = screen.getByRole("checkbox", { name: label });
+    await user.click(current);
+    await waitFor(() => expect(end).toBeValid());
+    await user.click(current);
+    await waitFor(() => expect(end).toHaveAccessibleDescription(ORDER));
+  });
+
+  it("desfazer a remoção mostra de novo o erro do item", async () => {
+    const { user, end } = await open("Experiência", "experiences", { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Remover experiência 1" }));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Fim" })).toHaveAccessibleDescription(ORDER));
   });
 });
 
