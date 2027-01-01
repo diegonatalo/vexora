@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { TextField } from "@/components/ui/fields";
 import { LimitedField, limitNotice, SectionHeader } from "@/components/editor/form-fields";
@@ -113,7 +114,11 @@ type LinkFieldProps = {
   normalize: (text: string) => string;
 };
 
-/** Normaliza ao sair do campo, para não mexer no texto enquanto a pessoa digita. */
+/**
+ * Normaliza ao sair do campo, para não mexer no texto enquanto a pessoa digita. Só o que foi
+ * digitado: passar pelo campo com Tab não pode contar como edição, que gravaria uma versão
+ * nova e daria conflito em outra aba.
+ */
 const LinkField = ({
   name,
   label,
@@ -126,6 +131,7 @@ const LinkField = ({
     formState: { errors },
   } = useFormContext<Profile>();
   const key = name.split(".")[1] as keyof Profile["links"];
+  const typed = useRef(false);
   return (
     <Controller
       control={control}
@@ -143,9 +149,14 @@ const LinkField = ({
           name={field.name}
           ref={field.ref}
           value={field.value}
-          onChange={field.onChange}
+          onChange={(e) => {
+            typed.current = true;
+            field.onChange(e);
+          }}
           onBlur={() => {
-            field.onChange(normalize(field.value));
+            const text = normalize(field.value);
+            if (typed.current && text !== field.value) field.onChange(text);
+            typed.current = false;
             field.onBlur();
           }}
         />

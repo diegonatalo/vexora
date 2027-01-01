@@ -295,6 +295,32 @@ describe("período", () => {
 });
 
 describe("persistência", () => {
+  it("passar pelos links sem digitar não grava nada, nem com um endereço salvo que seria arrumado", async () => {
+    const { user, onChange } = build((d) => {
+      d.profile.links = {
+        linkedin: "https://linkedin.com/in/ana?utm_source=share",
+        github: "",
+        portfolio: " https://ana.dev ",
+      };
+    });
+    await jumpTo(user, "Links e portfólio");
+    for (const name of ["LinkedIn", "GitHub", "Portfólio"]) {
+      await user.tab();
+      expect(screen.getByRole("textbox", { name })).toHaveFocus();
+    }
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("o endereço digitado é arrumado ao sair do campo", async () => {
+    const { user, onChange } = build();
+    await jumpTo(user, "Links e portfólio");
+    await user.type(screen.getByRole("textbox", { name: "LinkedIn" }), "ana-souza");
+    await user.tab();
+    expect(screen.getByRole("textbox", { name: "LinkedIn" })).toHaveValue("https://linkedin.com/in/ana-souza");
+    expect(onChange.mock.calls.at(-1)![0].profile.links.linkedin).toBe("https://linkedin.com/in/ana-souza");
+  });
+
   it("emite o perfil alterado a cada edição", async () => {
     const { user, onChange } = build();
     await user.type(
