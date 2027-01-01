@@ -132,6 +132,43 @@ test("sair de todos os aparelhos encerra a sessão dos outros navegadores", asyn
   await other.close();
 });
 
+test("sessão encerrada por outro aparelho: o que foi digitado continua na tela e é salvo ao entrar de novo", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const email = await signUpByApi(page.request, baseURL!);
+  await openEditor(page);
+  const other = await browser.newContext({ baseURL });
+  const otherPage = await other.newPage();
+  await otherPage.goto("/entrar");
+  await signIn(otherPage, email);
+  await saved(otherPage);
+  await otherPage.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
+  await expect(otherPage).toHaveURL("/");
+  await other.close();
+
+  // o cookie deste navegador continua aqui, mas a sessão dele não vale mais
+  const name = page.getByRole("textbox", { name: "Nome completo" });
+  await name.fill("Digitado depois do fim da sessão");
+  const notice = page.getByRole("alert").filter({ hasText: "Sua sessão terminou" });
+  await expect(notice).toBeVisible();
+  await expect(page).toHaveURL("/app");
+  await expect(name).toHaveValue("Digitado depois do fim da sessão");
+
+  const [signInTab] = await Promise.all([
+    page.context().waitForEvent("page"),
+    notice.getByRole("link", { name: "Entrar de novo" }).click(),
+  ]);
+  await signIn(signInTab, email);
+  await expect(signInTab).toHaveURL("/app");
+  await signInTab.close();
+  await notice.getByRole("button", { name: "Tentar de novo" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(name).toHaveValue("Digitado depois do fim da sessão");
+});
+
 test("excluir a conta com a senha errada não apaga nada", async ({ page, baseURL }) => {
   await signUpByApi(page.request, baseURL!);
   await openEditor(page);

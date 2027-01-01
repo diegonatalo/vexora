@@ -37,6 +37,12 @@ describe("parseProfileInput", () => {
     expect(parsed!.educations[0]).toMatchObject({ start: "03/2021", end: "" });
   });
 
+  it("um início fora do padrão não leva o fim junto", () => {
+    const experience = { ...createEmptyExperience(), start: "13/2022", end: "01/2022" };
+    const parsed = parseProfileInput({ ...createEmptyProfile(), experiences: [experience] });
+    expect(parsed!.experiences[0]).toMatchObject({ start: "", end: "01/2022" });
+  });
+
   it("recusa o que não é perfil", () => {
     expect(parseProfileInput(null)).toBeNull();
     expect(parseProfileInput("texto")).toBeNull();
@@ -91,6 +97,20 @@ describe("parseStoredProfile", () => {
       links: { linkedin, github, portfolio: "" },
       languages: [],
     });
+  });
+
+  it("um link salvo antes de o campo conferir o domínio não se perde ao abrir nem ao salvar", () => {
+    const full = completeProfile();
+    full.links = { linkedin: "https://ana@gmail.com", github: "https://gitlab.com/ana", portfolio: "https://ana" };
+    const opened = parseStoredProfile(full)!;
+    expect(opened.links).toEqual(full.links);
+    expect(parseProfileDraft({ ...opened, fullName: "Ana" })).toMatchObject({ profile: { links: full.links }, discarded: [] });
+  });
+
+  it('o "in/ana" que foi salvo como https://in/ana abre com o endereço certo', () => {
+    const full = completeProfile();
+    full.links.linkedin = "https://in/ana-souza";
+    expect(parseStoredProfile(full)!.links.linkedin).toBe("https://linkedin.com/in/ana-souza");
   });
 
   it("devolve null para o que não dá para ler, em vez de um perfil vazio", () => {

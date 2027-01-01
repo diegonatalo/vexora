@@ -72,14 +72,17 @@ const emailText = z.email({ message: "Informe um e-mail válido." });
 /** A regra de e-mail do servidor, para as checagens dizerem o mesmo que ele. */
 export const isValidEmail = (text: string) => emailText.safeParse(text).success;
 
-/** A regra de link do servidor (endereço http ou https completo). */
-export const isValidUrl = (text: string) => text !== "" && profileUrl.safeParse(text).success;
-
 type Period = { start: string; end: string; current: boolean };
 
-/** Fim antes do início (`current` ignora o fim). */
+/**
+ * Fim antes do início (`current` ignora o fim). Só compara duas datas completas: uma fora do
+ * padrão já tem o próprio erro, e a outra não pode ser descartada por causa dela.
+ */
 export const endsBeforeStart = (v: Period) =>
-  !v.current && v.start !== "" && v.end !== "" && monthsOf(v.start) > monthsOf(v.end);
+  !v.current &&
+  DATE_MM_YYYY.test(v.start) &&
+  DATE_MM_YYYY.test(v.end) &&
+  monthsOf(v.start) > monthsOf(v.end);
 
 function validatePeriod(v: Period, ctx: z.RefinementCtx) {
   if (endsBeforeStart(v)) {
@@ -175,6 +178,14 @@ export const profileSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+
+/**
+ * A regra de link do servidor (endereço http ou https completo). O editor cobra mais
+ * (`isRecognizedLink`), mas aqui não: um link salvo antes disso sumiria na gravação seguinte.
+ */
+export const isValidLink = (kind: keyof Profile["links"], text: string) =>
+  text !== "" && profileSchema.shape.links.shape[kind].safeParse(text).success;
+
 /** O que o editor edita e salva. */
 export type AppData = { profile: Profile };
 export type Experience = z.infer<typeof experienceSchema>;

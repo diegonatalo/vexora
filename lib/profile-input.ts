@@ -1,4 +1,5 @@
 import { fieldLabel } from "@/lib/field-labels";
+import { isRecognizedLink, normalizeLink } from "@/lib/mask";
 import { createEmptyProfile, LIMITS, profileSchema, type Profile } from "@/lib/schema";
 import { sanitize } from "@/lib/sanitize";
 
@@ -61,6 +62,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
+ * O LinkedIn salvo. Por um tempo, "in/ana" digitado no campo foi guardado como "https://in/ana",
+ * que não abre: volta como o endereço certo. Qualquer outro fica como estava.
+ */
+function repairLinkedin(stored: unknown): unknown {
+  if (typeof stored !== "string") return stored;
+  const repaired = normalizeLink("linkedin", stored);
+  return !isRecognizedLink("linkedin", stored) && isRecognizedLink("linkedin", repaired) ? repaired : stored;
+}
+
+/**
  * O perfil como está no banco. O que foi gravado antes de um campo existir ganha o padrão
  * dele, e o resto fica como estava. `null` se não dá para ler: quem chama não pode trocar
  * por um vazio, porque a próxima edição gravaria por cima do original.
@@ -69,10 +80,11 @@ export function parseStoredProfile(data: unknown): Profile | null {
   // sem o id não é um perfil: completar com o padrão o abriria vazio
   if (!isRecord(data) || typeof data.id !== "string") return null;
   const empty = createEmptyProfile();
+  const links = isRecord(data.links) ? { ...empty.links, ...data.links } : null;
   return parseProfileInput({
     ...empty,
     ...data,
-    links: isRecord(data.links) ? { ...empty.links, ...data.links } : (data.links ?? empty.links),
+    links: links ? { ...links, linkedin: repairLinkedin(links.linkedin) } : (data.links ?? empty.links),
   });
 }
 

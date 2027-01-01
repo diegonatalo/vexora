@@ -304,3 +304,41 @@ describe("trocar a senha", () => {
     expect((await post("sign-in/email", { email: users()[0].email, password: PASSWORD })).status).toBe(200);
   });
 });
+
+describe("sessão lida pelo servidor", () => {
+  /** Como as páginas e as Server Actions leem: `auth.api`, com os cabeçalhos da requisição. */
+  const read = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }), returnHeaders: true });
+  const inDays = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+  it.each([
+    ["vencida", () => void (store.session[0].expiresAt = inDays(-1))],
+    ["encerrada em outro aparelho", () => void (store.session = [])],
+  ])("%s: não mexe no cookie, para a tela não ser trocada pelo login", async (_case, end) => {
+    const { cookie } = await signUp();
+    expect((await read(cookie)).response?.user.name).toBe("Ana");
+    end();
+    const { headers, response } = await read(cookie);
+    expect(response).toBeNull();
+    expect(headers.getSetCookie()).toEqual([]);
+  });
+
+  it("válida: a renovação diária continua gravando o cookie", async () => {
+    const { cookie } = await signUp();
+    store.session[0].expiresAt = inDays(28);
+    const { headers, response } = await read(cookie);
+    expect(response?.session.expiresAt.getTime()).toBeGreaterThan(inDays(29).getTime());
+    expect(headers.getSetCookie().join()).toMatch(/session_token=[^;]+;.*Max-Age=2592000/);
+  });
+
+  it("pela rota HTTP, o cookie da sessão encerrada sai do navegador", async () => {
+    const { cookie } = await signUp();
+    store.session = [];
+    const response = await auth.handler(new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } }));
+    expect(await response.json()).toBeNull();
+    expect(response.headers.getSetCookie().join()).toMatch(/session_token=;.*Max-Age=0/);
+  });
+
+  it("o plugin vem antes do nextCookies, que grava os cookies da resposta e é o último", () => {
+    expect(auth.options.plugins.map((plugin) => plugin.id)).toEqual(["keep-session-cookie", "next-cookies"]);
+  });
+});

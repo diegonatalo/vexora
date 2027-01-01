@@ -59,17 +59,22 @@ export const LimitedField = ({
   );
 };
 
-/** Campo de data MM/AAAA com máscara, ligado ao formulário do perfil. */
+/**
+ * Campo de data MM/AAAA com máscara, ligado ao formulário do perfil. `revalidates` é o campo
+ * que depende deste: o erro do Fim aparece ou some quando o Início muda.
+ */
 export const MonthYearField = ({
   name,
   label,
   disabled,
+  revalidates,
 }: {
   name: FieldPath<Profile>;
   label: string;
   disabled?: boolean;
+  revalidates?: FieldPath<Profile>;
 }) => {
-  const { control } = useFormContext<Profile>();
+  const { control, trigger } = useFormContext<Profile>();
   return (
     <Controller
       control={control}
@@ -86,7 +91,10 @@ export const MonthYearField = ({
           ref={field.ref}
           value={(field.value as string) ?? ""}
           onBlur={field.onBlur}
-          onChange={(e) => field.onChange(maskMonthYear(e.target.value))}
+          onChange={(e) => {
+            field.onChange(maskMonthYear(e.target.value));
+            if (revalidates) void trigger(revalidates);
+          }}
           error={fieldState.error?.message}
         />
       )}
@@ -96,7 +104,8 @@ export const MonthYearField = ({
 
 /**
  * "Trabalho aqui atualmente" e "Ainda cursando". Marcar desliga o campo Fim: uma data pela
- * metade nele sai, porque o aviso para corrigi-la não teria como ser atendido.
+ * metade nele sai, porque o aviso para corrigi-la não teria como ser atendido. O erro do Fim é
+ * revisto nos dois sentidos: some ao marcar e volta ao desmarcar, se a data continua errada.
  */
 export const CurrentField = ({
   base,
@@ -105,12 +114,13 @@ export const CurrentField = ({
   base: `experiences.${number}` | `educations.${number}`;
   label: string;
 }) => {
-  const { register, getValues, setValue } = useFormContext<Profile>();
-  const clearPartialEnd = (event: { target: { checked: boolean } }) => {
+  const { register, getValues, setValue, trigger } = useFormContext<Profile>();
+  const reviewEnd = (event: { target: { checked: boolean } }) => {
     if (event.target.checked && !DATE_MM_YYYY.test(getValues(`${base}.end`)))
-      setValue(`${base}.end`, "", { shouldDirty: true, shouldValidate: true });
+      setValue(`${base}.end`, "", { shouldDirty: true });
+    void trigger(`${base}.end`);
   };
-  return <CheckboxField label={label} {...register(`${base}.current`, { onChange: clearPartialEnd })} />;
+  return <CheckboxField label={label} {...register(`${base}.current`, { onChange: reviewEnd })} />;
 };
 
 /** Lista separada por vírgulas (itens de um grupo de habilidades) <-> array. */

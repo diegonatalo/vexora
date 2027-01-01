@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  BASE_GITHUB,
-  BASE_LINKEDIN,
+  isRecognizedLink,
+  normalizeLink,
+  unrecognizedLinks,
   changePhone,
   limitText,
   maskMonthYear,
   maskPhone,
-  normalizeSocialProfile,
-  normalizeSite,
 } from "@/lib/mask";
 
 describe("limitText", () => {
@@ -137,31 +136,79 @@ describe("links", () => {
     ["ana-souza", "https://linkedin.com/in/ana-souza"],
     ["@ana-souza", "https://linkedin.com/in/ana-souza"],
     ["  ana  ", "https://linkedin.com/in/ana"],
+    ["in/ana-souza", "https://linkedin.com/in/ana-souza"],
+    ["/in/ana-souza/", "https://linkedin.com/in/ana-souza"],
+    ["https://in/ana-souza", "https://linkedin.com/in/ana-souza"],
+    ["joão-silva", "https://linkedin.com/in/joão-silva"],
+    ["jo%C3%A3o-silva", "https://linkedin.com/in/jo%C3%A3o-silva"],
     ["linkedin.com/in/ana", "https://linkedin.com/in/ana"],
+    ["//linkedin.com/in/ana", "https://linkedin.com/in/ana"],
     ["www.linkedin.com/in/ana", "https://www.linkedin.com/in/ana"],
+    ["https://br.linkedin.com/in/ana/", "https://br.linkedin.com/in/ana/"],
+    ["https://LinkedIn.com/in/Ana", "https://LinkedIn.com/in/Ana"],
     ["https://linkedin.com/in/ana", "https://linkedin.com/in/ana"],
     ["http://linkedin.com/in/ana", "http://linkedin.com/in/ana"],
     // o link do botão "Compartilhar" vem com rastreio
     ["https://www.linkedin.com/in/ana-souza?utm_source=share&utm_medium=android_app", "https://www.linkedin.com/in/ana-souza"],
+    ["https://www.linkedin.com/in/ana-souza/?originalSubdomain=br", "https://www.linkedin.com/in/ana-souza/"],
     ["linkedin.com/in/ana#sobre", "https://linkedin.com/in/ana"],
-    // o nome no lugar do usuário não vira um link quebrado
-    ["Ana Souza", "Ana Souza"],
     ["", ""],
   ])("linkedin %j -> %j", (input, expected) => {
-    expect(normalizeSocialProfile(input, BASE_LINKEDIN)).toBe(expected);
+    expect(normalizeLink("linkedin", input)).toBe(expected);
+    if (expected) expect(isRecognizedLink("linkedin", expected)).toBe(true);
   });
 
-  it("github usa a base do GitHub", () => {
-    expect(normalizeSocialProfile("ana", BASE_GITHUB)).toBe(
-      "https://github.com/ana",
-    );
+  it.each([
+    ["ana", "https://github.com/ana"],
+    ["@ana_corp", "https://github.com/ana_corp"],
+    ["github.com/ana", "https://github.com/ana"],
+    ["https://www.github.com/ana?tab=repositories", "https://www.github.com/ana"],
+    ["https://github.com/ana/projeto", "https://github.com/ana/projeto"],
+  ])("github %j -> %j", (input, expected) => {
+    expect(normalizeLink("github", input)).toBe(expected);
+    expect(isRecognizedLink("github", expected)).toBe(true);
   });
 
   it.each([
     ["seusite.dev", "https://seusite.dev"],
     ["https://seusite.dev", "https://seusite.dev"],
-    ["", ""],
-  ])("site %j -> %j", (input, expected) => {
-    expect(normalizeSite(input)).toBe(expected);
+    ["medium.com/@ana?x=1", "https://medium.com/@ana?x=1"],
+  ])("portfolio %j -> %j", (input, expected) => {
+    expect(normalizeLink("portfolio", input)).toBe(expected);
+    expect(isRecognizedLink("portfolio", expected)).toBe(true);
+  });
+
+  // o que não dá para entender fica como foi digitado, sem virar um link que não abre
+  it.each([
+    ["linkedin", "Ana Souza"],
+    ["linkedin", "ana@gmail.com"],
+    ["linkedin", "https://ana@gmail.com"],
+    ["linkedin", "ana.souza"],
+    ["linkedin", "ana.dev"],
+    ["linkedin", "https://github.com/ana"],
+    ["linkedin", "https://linkedin.com"],
+    ["linkedin", "https://www.linkedin.com/in/"],
+    ["linkedin", "https://www.linkedin.com/company/acme"],
+    ["linkedin", "https://www.linkedin.com/profile/view?id=123"],
+    ["linkedin", "https://linkedin.com.exemplo.com/in/ana"],
+    ["linkedin", "https://exemplo.com/?u=https://linkedin.com/in/ana"],
+    ["linkedin", "javascript:alert(1)"],
+    ["github", "in/ana"],
+    ["github", "ana@gmail.com"],
+    ["github", "joão"],
+    ["github", "https://gitlab.com/ana?ref=1"],
+    ["github", "https://github.com/"],
+    ["portfolio", "ana"],
+    ["portfolio", "in/ana"],
+    ["portfolio", "ana@gmail.com"],
+    ["portfolio", "Meu Site"],
+  ] as const)("%s: %j fica como está e não é reconhecido", (kind, input) => {
+    expect(normalizeLink(kind, input)).toBe(input);
+    expect(isRecognizedLink(kind, input)).toBe(false);
+  });
+
+  it("unrecognizedLinks ignora os vazios", () => {
+    expect(unrecognizedLinks({ linkedin: "", github: "", portfolio: " " })).toEqual([]);
+    expect(unrecognizedLinks({ linkedin: "https://ana.dev", github: "", portfolio: "ana" })).toEqual(["linkedin", "portfolio"]);
   });
 });

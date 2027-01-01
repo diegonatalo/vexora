@@ -23,6 +23,7 @@ export const ExperienceSection = () => {
   const {
     control,
     getValues,
+    trigger,
     formState: { errors },
   } = useFormContext<Profile>();
   const { fields, append, remove, move, insert } = useFieldArray({
@@ -68,6 +69,7 @@ export const ExperienceSection = () => {
       },
       restore: () => {
         insert(i, value);
+        void trigger(`experiences.${i}`);
         toggle(id, true);
       },
     });
@@ -237,7 +239,7 @@ const ExperienceFields = ({ index }: { index: number }) => {
         limit={TEXT_LIMITS.cityState}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <MonthYearField name={`${base}.start`} label="Início" />
+        <MonthYearField name={`${base}.start`} label="Início" revalidates={`${base}.end`} />
         <MonthYearField name={`${base}.end`} label="Fim" disabled={current} />
       </div>
       <CurrentField base={base} label="Trabalho aqui atualmente" />

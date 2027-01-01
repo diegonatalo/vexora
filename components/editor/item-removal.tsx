@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { use, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { FormLoadContext } from "@/components/editor/form-load";
 import { BUTTON } from "@/components/ui/styles";
 
 const FOCUSABLE = "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])";
@@ -27,7 +28,8 @@ type RemoveOptions = {
  * Remover um item de uma lista do editor sem perder o foco nem o aviso. O botão de
  * remover some junto com o item, então o foco vai para o item que ficou na mesma
  * posição (o seguinte) ou, sem ele, para "Adicionar …". A remoção é anunciada num
- * `role="status"` e pode ser desfeita até a próxima remoção ou adição.
+ * `role="status"` e pode ser desfeita até a próxima remoção ou adição, ou até o formulário
+ * ser trocado pelo que está salvo: a versão salva pode ainda ter o item, que entraria repetido.
  *
  * `listRef` vai no contêiner da lista (os itens têm `data-item`) e `addRef` no botão
  * "Adicionar …". O `RemovalNotice` mostra o aviso e o "Desfazer".
@@ -35,7 +37,9 @@ type RemoveOptions = {
 export const useItemRemoval = () => {
   const listRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const load = use(FormLoadContext);
+  const [current, setCurrent] = useState<(Notice & { load: number }) | null>(null);
+  const notice: Notice | null = current?.load === load ? current : null;
 
   const focusItem = (index: number) => {
     const items = listRef.current?.querySelectorAll<HTMLElement>("[data-item]") ?? [];
@@ -47,19 +51,19 @@ export const useItemRemoval = () => {
     const undo = () => {
       flushSync(() => {
         restore();
-        setNotice({ message: restoredMessage });
+        setCurrent({ message: restoredMessage, load });
       });
       focusItem(index);
     };
     flushSync(() => {
       remove();
-      setNotice({ message, undo });
+      setCurrent({ message, undo, load });
     });
     focusItem(index);
   };
 
   /** Some com o aviso (ao adicionar um item, por exemplo). */
-  const clear = () => setNotice(null);
+  const clear = () => setCurrent(null);
 
   return { listRef, addRef, notice, removeItem, clear };
 };

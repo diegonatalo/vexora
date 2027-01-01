@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -238,7 +238,118 @@ describe("experiência", () => {
   });
 });
 
+describe("período", () => {
+  const ORDER = /não pode ser anterior à de início/;
+  const LISTS = [
+    ["Experiência", "experiences", "Trabalho aqui atualmente"],
+    ["Formação", "educations", "Ainda cursando"],
+  ] as const;
+  const open = async (title: string, list: "experiences" | "educations", period: object) => {
+    const { user } = build((d) => {
+      d.profile.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev" }];
+      d.profile.educations = [{ id: "f", course: "ADS", institution: "", start: "", end: "", current: false }];
+      Object.assign(d.profile[list][0], period);
+    });
+    await jumpTo(user, title);
+    const field = (name: string) => screen.getByRole("textbox", { name });
+    return { user, start: field("Início"), end: field("Fim") };
+  };
+
+  it.each(LISTS)("%s: corrigir o início tira o erro do fim", async (title, list) => {
+    const { user, start, end } = await open(title, list, { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    expect(end).toHaveAccessibleDescription(ORDER);
+    await user.clear(start);
+    await user.type(start, "012021");
+    await waitFor(() => expect(end).toBeValid());
+  });
+
+  it.each(LISTS)("%s: o início que passa do fim mostra o erro no fim", async (title, list) => {
+    const { user, start, end } = await open(title, list, { start: "01/2021", end: "01/2022" });
+    await user.clear(start);
+    await user.type(start, "012023");
+    await waitFor(() => expect(end).toHaveAccessibleDescription(ORDER));
+  });
+
+  it.each(LISTS)("%s: marcar a caixa tira o erro do fim, e desmarcar traz de volta", async (title, list, label) => {
+    const { user, end } = await open(title, list, { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    expect(end).toBeInvalid();
+    const current = screen.getByRole("checkbox", { name: label });
+    await user.click(current);
+    await waitFor(() => expect(end).toBeValid());
+    await user.click(current);
+    await waitFor(() => expect(end).toHaveAccessibleDescription(ORDER));
+  });
+
+  it("desfazer a remoção mostra de novo o erro do item", async () => {
+    const { user, end } = await open("Experiência", "experiences", { start: "01/2023" });
+    await user.type(end, "012022");
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Remover experiência 1" }));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Fim" })).toHaveAccessibleDescription(ORDER));
+  });
+});
+
 describe("persistência", () => {
+  it("passar pelos links sem digitar não grava nada, nem com um endereço salvo que seria arrumado", async () => {
+    const { user, onChange } = build((d) => {
+      d.profile.links = {
+        linkedin: "https://linkedin.com/in/ana?utm_source=share",
+        github: "",
+        portfolio: " https://ana.dev ",
+      };
+    });
+    await jumpTo(user, "Links e portfólio");
+    for (const name of ["LinkedIn", "GitHub", "Portfólio"]) {
+      await user.tab();
+      expect(screen.getByRole("textbox", { name })).toHaveFocus();
+    }
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["LinkedIn", "ana@gmail.com", /perfil do LinkedIn/],
+    ["GitHub", "gitlab.com/ana", /perfil do GitHub/],
+    ["Portfólio", "ana@gmail.com", /endereço de um site/],
+  ])("%s com %j mostra o erro no campo, some ao corrigir, e o texto fica", async (name, text, message) => {
+    const { user } = build();
+    await jumpTo(user, "Links e portfólio");
+    const field = screen.getByRole("textbox", { name });
+    await user.type(field, text);
+    await user.tab();
+    await waitFor(() => expect(field).toHaveAccessibleDescription(message));
+    expect(field).toHaveValue(text);
+    // o usuário sozinho, ainda sem sair do campo, já não é um erro
+    await user.clear(field);
+    await user.type(field, name === "Portfólio" ? "ana.dev" : "ana");
+    await waitFor(() => expect(field).toBeValid());
+  });
+
+  it("um endereço já salvo que não é do LinkedIn mostra o erro ao abrir a seção, sem gravar", async () => {
+    const { user, onChange } = build((d) => {
+      d.profile.links.linkedin = "https://ana@gmail.com";
+    });
+    await jumpTo(user, "Links e portfólio");
+    const field = screen.getByRole("textbox", { name: "LinkedIn" });
+    await waitFor(() => expect(field).toHaveAccessibleDescription(/perfil do LinkedIn/));
+    expect(field).toHaveValue("https://ana@gmail.com");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("o endereço digitado é arrumado ao sair do campo", async () => {
+    const { user, onChange } = build();
+    await jumpTo(user, "Links e portfólio");
+    await user.type(screen.getByRole("textbox", { name: "LinkedIn" }), "ana-souza");
+    await user.tab();
+    expect(screen.getByRole("textbox", { name: "LinkedIn" })).toHaveValue("https://linkedin.com/in/ana-souza");
+    expect(onChange.mock.calls.at(-1)![0].profile.links.linkedin).toBe("https://linkedin.com/in/ana-souza");
+  });
+
   it("emite o perfil alterado a cada edição", async () => {
     const { user, onChange } = build();
     await user.type(
@@ -495,6 +606,57 @@ describe("conflito", () => {
     expect(onAcceptSaved).toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "Nome completo" })).toHaveValue("Da outra aba");
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("desfazer uma remoção depois de trocar o formulário", () => {
+  const stored: Profile = {
+    ...createEmptyProfile(),
+    certifications: [
+      { id: "c1", name: "Curso A", institution: "", year: "" },
+      { id: "c2", name: "Curso B", institution: "", year: "" },
+    ],
+  };
+  const shell = (extra: Partial<Parameters<typeof EditorShell>[0]>) => (
+    <EditorShell initialData={{ profile: stored }} state="saved" onChange={() => {}} {...extra} />
+  );
+  const names = () =>
+    screen.getAllByRole("textbox", { name: "Nome da certificação" }).map((field) => (field as HTMLInputElement).value);
+  const removeFirst = async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(shell({}));
+    await jumpTo(user, "Certificações");
+    await user.click(screen.getByRole("button", { name: "Remover certificação 1" }));
+    expect(names()).toEqual(["Curso B"]);
+    return { user, rerender };
+  };
+  const conflict = { state: "conflict", conflict: { profile: stored, version: 7 } } as const;
+
+  it.each([
+    ["Usar o que foi salvo", { ...conflict, onAcceptSaved: () => stored }],
+    ["Carregar a versão salva", { outdated: true, onLoadSaved: () => stored }],
+  ])("%s: o aviso de remoção some, e o item não entra duas vezes", async (button, props) => {
+    const { user, rerender } = await removeFirst();
+    rerender(shell(props));
+    await user.click(screen.getByRole("button", { name: button }));
+    rerender(shell({}));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
+    expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(screen.queryByText("Certificação 1 removida.")).toBeNull();
+
+    // uma remoção nova volta a poder ser desfeita
+    await user.click(screen.getByRole("button", { name: "Remover certificação 2" }));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
+  });
+
+  it("Manter o desta aba: desfazer continua valendo", async () => {
+    const { user, rerender } = await removeFirst();
+    rerender(shell(conflict));
+    await user.click(screen.getByRole("button", { name: "Manter o desta aba" }));
+    rerender(shell({}));
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(names()).toEqual(["Curso A", "Curso B"]);
   });
 });
 

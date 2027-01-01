@@ -1,8 +1,10 @@
 import { COMPATIBLE_FONTS, USED_FONTS } from "@/lib/pdf/fonts";
 import { SECTION_TITLES, type CvModel } from "@/lib/pdf/cv-model";
 import type { Measurement } from "@/types/pdf";
+import { fieldLabel } from "@/lib/field-labels";
+import { unrecognizedLinks } from "@/lib/mask";
 import { unsupportedCharacters } from "@/lib/pdf/text";
-import { DATE_MM_YYYY, endsBeforeStart, isValidEmail, isValidUrl, type Profile } from "@/lib/schema";
+import { DATE_MM_YYYY, endsBeforeStart, isValidEmail, type Profile } from "@/lib/schema";
 import { suggestTrim } from "@/lib/ats/trim";
 import { isVisible } from "@/lib/visibility";
 
@@ -304,7 +306,18 @@ export function checkContact({ profile }: AtsContext): Check {
       fix: "Preencha em Dados pessoais: o ATS e o recrutador precisam.",
     };
   }
-  if (!isValidUrl(profile.links.linkedin)) {
+  const wrongLinks = unrecognizedLinks(profile.links).map((kind) => fieldLabel(["links", kind]));
+  if (wrongLinks.length > 0) {
+    return {
+      id: "contact",
+      ok: false,
+      title,
+      severity: "warning",
+      problem: `Endereço que não parece certo: ${wrongLinks.join(", ")}.`,
+      fix: "Corrija em Links e portfólio.",
+    };
+  }
+  if (!profile.links.linkedin.trim()) {
     return {
       id: "contact",
       ok: false,
