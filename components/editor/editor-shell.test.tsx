@@ -312,6 +312,35 @@ describe("persistência", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["LinkedIn", "ana@gmail.com", /perfil do LinkedIn/],
+    ["GitHub", "gitlab.com/ana", /perfil do GitHub/],
+    ["Portfólio", "ana@gmail.com", /endereço de um site/],
+  ])("%s com %j mostra o erro no campo, some ao corrigir, e o texto fica", async (name, text, message) => {
+    const { user } = build();
+    await jumpTo(user, "Links e portfólio");
+    const field = screen.getByRole("textbox", { name });
+    await user.type(field, text);
+    await user.tab();
+    await waitFor(() => expect(field).toHaveAccessibleDescription(message));
+    expect(field).toHaveValue(text);
+    // o usuário sozinho, ainda sem sair do campo, já não é um erro
+    await user.clear(field);
+    await user.type(field, name === "Portfólio" ? "ana.dev" : "ana");
+    await waitFor(() => expect(field).toBeValid());
+  });
+
+  it("um endereço já salvo que não é do LinkedIn mostra o erro ao abrir a seção, sem gravar", async () => {
+    const { user, onChange } = build((d) => {
+      d.profile.links.linkedin = "https://ana@gmail.com";
+    });
+    await jumpTo(user, "Links e portfólio");
+    const field = screen.getByRole("textbox", { name: "LinkedIn" });
+    await waitFor(() => expect(field).toHaveAccessibleDescription(/perfil do LinkedIn/));
+    expect(field).toHaveValue("https://ana@gmail.com");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("o endereço digitado é arrumado ao sair do campo", async () => {
     const { user, onChange } = build();
     await jumpTo(user, "Links e portfólio");

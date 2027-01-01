@@ -1,4 +1,4 @@
-import { TEXT_LIMITS } from "@/lib/schema";
+import { isValidLink, TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 /** Corta o texto no limite sem deixar meio emoji no fim (o Postgres recusa). */
 export function limitText(text: string, limit: number): string {
@@ -80,37 +80,55 @@ export function changePhone(shown: string, input: string): string {
   return complete && /\d/.test(added) ? shown : maskPhone(input);
 }
 
-const HAS_SCHEMA = /^https?:\/\//i;
-
-/** Parece um endereço (e não só o usuário)? Tem esquema, ponto ou barra. */
-function looksLikeAddress(text: string): boolean {
-  return HAS_SCHEMA.test(text) || /[./]/.test(text);
-}
-
-function withHttps(text: string): string {
-  return HAS_SCHEMA.test(text) ? text : `https://${text}`;
-}
-
 /** O endereço de um perfil sem o que vem depois dele: o rastreio (`?utm_…`) de quem compartilha e a âncora. */
 export const withoutParams = (url: string): string => url.replace(/[?#].*$/, "");
 
+export type LinkKind = keyof Profile["links"];
+
 /**
- * Perfil de rede social: aceita só o usuário ("ana-souza" ou "@ana-souza") e
- * monta o endereço; se já veio um endereço, só garante o https:// e tira o rastreio.
- * Com espaço no meio ("Ana Souza") não é um usuário: fica como foi digitado, e o campo avisa.
+ * O endereço que cada campo espera: o domínio da rede com um usuário (uma empresa ou a página
+ * inicial não servem) ou, no portfólio, um site. Em nenhum deles cabe um e-mail ("https://ana@…").
  */
-export function normalizeSocialProfile(input: string, base: string): string {
-  const text = withoutParams(input.trim());
-  if (text === "" || /\s/.test(text)) return text;
-  if (looksLikeAddress(text)) return withHttps(text.replace(/^\/+/, ""));
-  return `${base}${text.replace(/^@/, "")}`;
+const LINK_ADDRESS: Record<LinkKind, RegExp> = {
+  // "www.", "br." e "m." são o mesmo LinkedIn; "mwlite" é o do navegador do celular
+  linkedin: /^https?:\/\/(?:[a-z]{1,3}\.)?linkedin\.com\/(?:mwlite\/(?:profile\/)?)?(?:in|pub)\/[^\s/?#@:]+(?:[/?#]\S*)?$/i,
+  github: /^https?:\/\/(?:www\.)?github\.com\/[a-z\d][\w-]*(?:[/?#]\S*)?$/i,
+  portfolio: /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#].*)?$/i,
+};
+
+/** O link é do lugar certo para o campo, além de ser um endereço que o servidor guarda. */
+export const isRecognizedLink = (kind: LinkKind, url: string): boolean =>
+  LINK_ADDRESS[kind].test(url) && isValidLink(kind, url);
+
+/** Só o usuário: "ana-souza", "@ana-souza" e, no LinkedIn, "in/ana-souza" (também com o https:// na frente). */
+const USERNAME = {
+  linkedin: /^(?:(?:https?:\/\/)?\/*in\/+|\/*)@?([\p{L}\p{N}_%-]+)\/*$/iu,
+  github: /^\/*@?([\w-]+)\/*$/,
+};
+
+const PROFILE_BASE = { linkedin: "https://linkedin.com/in/", github: "https://github.com/" };
+
+const withHttps = (text: string) => (/^https?:\/\//i.test(text) ? text : `https://${text.replace(/^\/+/, "")}`);
+
+/**
+ * O link de um campo, completo: ganha o https://, e nos perfis também sai do usuário sozinho e
+ * perde o rastreio. O que não dá para entender (um nome com espaço, um e-mail, outro site no
+ * lugar do perfil) fica como foi digitado, e o campo avisa (`lib/editor-schema.ts`).
+ */
+export function normalizeLink(kind: LinkKind, input: string): string {
+  const typed = input.trim();
+  if (kind === "portfolio") {
+    const site = withHttps(typed);
+    return isRecognizedLink(kind, site) ? site : typed;
+  }
+  const text = withoutParams(typed);
+  const username = USERNAME[kind].exec(text)?.[1];
+  const profile = username ? PROFILE_BASE[kind] + username : withHttps(text);
+  return isRecognizedLink(kind, profile) ? profile : typed;
 }
 
-/** Site pessoal: só garante o https:// no começo. */
-export function normalizeSite(input: string): string {
-  const text = input.trim();
-  return text === "" ? "" : withHttps(text);
-}
+const LINK_KINDS: LinkKind[] = ["linkedin", "github", "portfolio"];
 
-export const BASE_LINKEDIN = "https://linkedin.com/in/";
-export const BASE_GITHUB = "https://github.com/";
+/** Os links preenchidos que não são do lugar certo. */
+export const unrecognizedLinks = (links: Profile["links"]): LinkKind[] =>
+  LINK_KINDS.filter((kind) => links[kind].trim() !== "" && !isRecognizedLink(kind, links[kind]));

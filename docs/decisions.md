@@ -76,7 +76,7 @@ Removida em "Fim da adaptação à vaga". Resumo do que existiu, para contexto:
 ## Máscaras de contato
 
 - **Telefone:** formata enquanto digita, no padrão `(xx) xxxxx-xxxx` (celular) ou `(xx) xxxx-xxxx` (fixo, 10 dígitos). No número brasileiro, só dígitos entram. O `+55`, o `0` da discagem e o código da operadora saem do número colado; por isso o campo não tem `maxLength`, que cortaria o texto antes da máscara. Com o número completo, um dígito a mais não entra (`changePhone`). O número que começa com `+` e não é `+55` fica como a pessoa escreveu (até 30 caracteres), no PDF também, com o link `tel:` do país dele.
-- **LinkedIn e GitHub:** a pessoa pode digitar só o usuário (com ou sem `@`); ao sair do campo vira `https://linkedin.com/in/{usuario}` / `https://github.com/{usuario}`. Se já parece um endereço (tem ponto ou barra), só garante o `https://`. Normaliza no `blur`, não a cada tecla, para não brigar com a digitação.
+- **Links do perfil:** no LinkedIn e no GitHub a pessoa pode digitar só o usuário (com ou sem `@`, e "in/usuario" no LinkedIn) ou colar o endereço; ao sair do campo vira o endereço completo, sem o rastreio (`normalizeLink`). O que não dá para entender (um e-mail, outro site, um nome com espaço) fica como foi digitado, com o erro no campo, reprova o contato na verificação ATS e não conclui a seção. Essa regra é só do editor (`lib/editor-schema.ts`): o servidor continua guardando qualquer endereço `http` ou `https`, para um link salvo antes dela não sumir. Normaliza no `blur`, não a cada tecla, para não brigar com a digitação.
 - **Portfólio:** acrescenta `https://` quando falta.
 
 ## Reordenação e tema escuro

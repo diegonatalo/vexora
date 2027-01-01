@@ -39,7 +39,8 @@ import { runChecks } from "@/lib/ats/checks";
 import { suggestTrim } from "@/lib/ats/trim";
 import { fileName } from "@/lib/pdf/generate";
 import { preparePdf } from "@/lib/pdf/prepare";
-import { profileSchema, type AppData, type Profile } from "@/lib/schema";
+import { editorSchema } from "@/lib/editor-schema";
+import type { AppData, Profile } from "@/lib/schema";
 import { onlyVisible } from "@/lib/visibility";
 import { SECTIONS, sectionStatuses, type SectionId } from "@/lib/sections";
 import type { Conflict, SaveState } from "@/hooks/use-profile-save";
@@ -158,7 +159,7 @@ export const EditorShell = ({
   footer,
 }: Props) => {
   const form = useForm<Profile>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(editorSchema),
     defaultValues: initialData.profile,
     mode: "onTouched",
   });

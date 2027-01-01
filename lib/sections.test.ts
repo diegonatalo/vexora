@@ -41,6 +41,17 @@ describe("statusDasSecoes", () => {
     expect(sectionStatuses(p).links.completed).toBe(true);
   });
 
+  it.each([
+    ["linkedin", "Ana Souza"],
+    ["linkedin", "https://ana@gmail.com"],
+    ["github", "https://gitlab.com/ana"],
+  ] as const)("links não concluem com %s errado: %j", (kind, url) => {
+    const p = createEmptyProfile();
+    p.links.linkedin = "https://linkedin.com/in/ana";
+    p.links[kind] = url;
+    expect(sectionStatuses(p).links.completed).toBe(false);
+  });
+
   it("seção só com itens ocultos não conta como concluída", () => {
     const p = createEmptyProfile();
     p.experiences = [{ ...createEmptyExperience(), jobTitle: "Dev", visible: false }];

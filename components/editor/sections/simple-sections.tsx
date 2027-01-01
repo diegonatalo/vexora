@@ -1,16 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { use, useEffect, useRef } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { TextField } from "@/components/ui/fields";
 import { LimitedField, limitNotice, SectionHeader } from "@/components/editor/form-fields";
-import {
-  BASE_GITHUB,
-  BASE_LINKEDIN,
-  changePhone,
-  normalizeSocialProfile,
-  normalizeSite,
-} from "@/lib/mask";
+import { FormLoadContext } from "@/components/editor/form-load";
+import { changePhone, normalizeLink, type LinkKind } from "@/lib/mask";
 import { TEXT_LIMITS, type Profile } from "@/lib/schema";
 
 export const PersonalDataSection = () => {
@@ -107,11 +102,10 @@ export const SummarySection = () => {
 };
 
 type LinkFieldProps = {
-  name: "links.linkedin" | "links.github" | "links.portfolio";
+  kind: LinkKind;
   label: string;
   placeholder: string;
   hint?: string;
-  normalize: (text: string) => string;
 };
 
 /**
@@ -120,22 +114,20 @@ type LinkFieldProps = {
  * nova e daria conflito em outra aba.
  */
 const LinkField = ({
-  name,
+  kind,
   label,
   placeholder,
   hint,
-  normalize,
 }: LinkFieldProps) => {
   const {
     control,
     formState: { errors },
   } = useFormContext<Profile>();
-  const key = name.split(".")[1] as keyof Profile["links"];
   const typed = useRef(false);
   return (
     <Controller
       control={control}
-      name={name}
+      name={`links.${kind}`}
       render={({ field }) => (
         <TextField
           label={label}
@@ -145,7 +137,7 @@ const LinkField = ({
           spellCheck={false}
           placeholder={placeholder}
           hint={hint}
-          error={errors.links?.[key]?.message}
+          error={errors.links?.[kind]?.message}
           name={field.name}
           ref={field.ref}
           value={field.value}
@@ -154,7 +146,7 @@ const LinkField = ({
             field.onChange(e);
           }}
           onBlur={() => {
-            const text = normalize(field.value);
+            const text = normalizeLink(kind, field.value);
             if (typed.current && text !== field.value) field.onChange(text);
             typed.current = false;
             field.onBlur();
@@ -166,6 +158,12 @@ const LinkField = ({
 };
 
 export const LinksSection = () => {
+  const { trigger } = useFormContext<Profile>();
+  const load = use(FormLoadContext);
+  // um endereço salvo antes de o campo conferir o domínio mostra o erro ao abrir a seção
+  useEffect(() => {
+    void trigger("links");
+  }, [trigger, load]);
   return (
     <>
       <SectionHeader
@@ -175,25 +173,22 @@ export const LinksSection = () => {
       />
       <div className="space-y-4">
         <LinkField
-          name="links.linkedin"
+          kind="linkedin"
           label="LinkedIn"
           placeholder="seu-usuario"
           hint="Digite só o usuário (o que vem depois de linkedin.com/in/) ou cole o endereço."
-          normalize={(t) => normalizeSocialProfile(t, BASE_LINKEDIN)}
         />
         <LinkField
-          name="links.github"
+          kind="github"
           label="GitHub"
           placeholder="seu-usuario"
           hint="Digite só o usuário ou cole o endereço."
-          normalize={(t) => normalizeSocialProfile(t, BASE_GITHUB)}
         />
         <LinkField
-          name="links.portfolio"
+          kind="portfolio"
           label="Portfólio"
           placeholder="seusite.dev"
           hint="O https:// é adicionado automaticamente."
-          normalize={normalizeSite}
         />
       </div>
     </>

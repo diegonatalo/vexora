@@ -1,3 +1,4 @@
+import { isRecognizedLink, unrecognizedLinks } from "@/lib/mask";
 import { buildCv } from "@/lib/pdf/cv-model";
 import { isValidEmail, type Profile } from "@/lib/schema";
 
@@ -44,7 +45,7 @@ export function sectionStatuses(p: Profile): Record<SectionId, SectionStatus> {
     },
     skills: { completed: cv.skills.length > 0 },
     links: {
-      completed: filled(p.links.linkedin),
+      completed: isRecognizedLink("linkedin", p.links.linkedin) && unrecognizedLinks(p.links).length === 0,
     },
   };
 }

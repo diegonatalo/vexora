@@ -318,11 +318,21 @@ describe("contato", () => {
       expect(checkContact(ctx({}, p)).ok).toBe(stored);
     },
   );
-  it("LinkedIn que o servidor não guarda conta como ausente", () => {
+  it.each([
+    ["linkedin", "https://", "LinkedIn"],
+    ["linkedin", "Ana Souza", "LinkedIn"],
+    ["linkedin", "https://ana@gmail.com", "LinkedIn"],
+    ["linkedin", "https://in/ana-souza", "LinkedIn"],
+    ["github", "https://gitlab.com/ana", "GitHub"],
+  ] as const)("%s com %j não passa", (kind, url, label) => {
     const p = profile();
-    p.links.linkedin = "https://";
-    expect(parseProfileInput(p)!.links.linkedin).toBe("");
-    expect(checkContact(ctx({}, p)).problem).toBe("Sem link do LinkedIn.");
+    p.links[kind] = url;
+    expect(checkContact(ctx({}, p))).toMatchObject({
+      ok: false,
+      severity: "warning",
+      problem: `Endereço que não parece certo: ${label}.`,
+      fix: "Corrija em Links e portfólio.",
+    });
   });
   it("LinkedIn ausente é só aviso, no texto do design", () => {
     const p = profile();

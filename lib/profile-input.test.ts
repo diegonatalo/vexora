@@ -99,6 +99,20 @@ describe("parseStoredProfile", () => {
     });
   });
 
+  it("um link salvo antes de o campo conferir o domínio não se perde ao abrir nem ao salvar", () => {
+    const full = completeProfile();
+    full.links = { linkedin: "https://ana@gmail.com", github: "https://gitlab.com/ana", portfolio: "https://ana" };
+    const opened = parseStoredProfile(full)!;
+    expect(opened.links).toEqual(full.links);
+    expect(parseProfileDraft({ ...opened, fullName: "Ana" })).toMatchObject({ profile: { links: full.links }, discarded: [] });
+  });
+
+  it('o "in/ana" que foi salvo como https://in/ana abre com o endereço certo', () => {
+    const full = completeProfile();
+    full.links.linkedin = "https://in/ana-souza";
+    expect(parseStoredProfile(full)!.links.linkedin).toBe("https://linkedin.com/in/ana-souza");
+  });
+
   it("devolve null para o que não dá para ler, em vez de um perfil vazio", () => {
     for (const bad of [null, "texto", [], {}, { perfil: completeProfile() }, { ...completeProfile(), experiences: "x" }]) {
       expect(parseStoredProfile(bad)).toBeNull();
